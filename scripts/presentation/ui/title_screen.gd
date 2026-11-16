@@ -1,7 +1,8 @@
 extends Control
 ## Title: new world (seed), continue, load, settings, quit. Data validation
 ## runs here first; broken data is shown and the valley never rises from it.
-const TitleBackdrop = preload("res://scripts/presentation/ui/title_backdrop.gd")
+const TitleBackdrop = preload("res://addons/hatchery/ui/title_backdrop.gd")
+const TITLE_ART: Texture2D = preload("res://assets/art/ui/title_screen.png")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Validation = preload("res://scripts/core/validation.gd")
@@ -40,7 +41,7 @@ func _ready() -> void:
 	settings.apply_all(get_tree())
 	errors = Validation.run()
 	Session.data_errors = errors
-	TitleBackdrop.mount(self, true)
+	TitleBackdrop.mount(self, TITLE_ART, true)
 	_build()
 	resized.connect(_layout)
 	_layout()
