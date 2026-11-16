@@ -6,6 +6,7 @@ extends Node
 ## quits: exit 0 and "SMOKE ok" when all of it held.
 const WorldIO = preload("res://scripts/presentation/world_io.gd")
 const SaveStore = preload("res://scripts/core/save_store.gd")
+const LaunchArgs = preload("res://addons/hatchery/settings/launch_args.gd")
 
 const SLOT: String = "smoke_test"
 
@@ -14,7 +15,7 @@ var _frames: int = 0
 
 
 static func requested() -> bool:
-	return OS.get_cmdline_user_args().has("--smoke")
+	return LaunchArgs.has("smoke")
 
 
 func _process(_delta: float) -> void:
