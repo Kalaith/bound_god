@@ -4,14 +4,14 @@ extends SceneTree
 ## match 4.7.2), the fonts' SIL Open Font Licence files and the game's
 ## credits. publish.ps1 copies them next to the executable.
 ## Godot --headless --path . --script res://tools/write_licences.gd
-const CreditsText = preload("res://scripts/presentation/ui/credits_text.gd")
+const EngineNotices = preload("res://addons/hatchery/ui/engine_notices.gd")
 
 
 func _init() -> void:
 	var out: String = ProjectSettings.globalize_path("res://licences")
 	DirAccess.make_dir_recursive_absolute(out)
-	_write(out + "/LICENSE-Godot.txt", Engine.get_license_text())
-	_write(out + "/THIRD-PARTY-NOTICES-Godot.txt", CreditsText.third_party())
+	var written: Error = EngineNotices.write_files(out)
+	print("engine notices: %s" % error_string(written))
 	for font in ["OFL-ShipporiMinchoB1.txt", "OFL-ZenKakuGothicNew.txt"]:
 		_write(out + "/" + font, FileAccess.get_file_as_string("res://assets/fonts/" + font))
 	quit(0)
