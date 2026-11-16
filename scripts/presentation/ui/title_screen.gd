@@ -2,6 +2,7 @@ extends Control
 ## Title: new world (seed), continue, load, settings, quit. Data validation
 ## runs here first; broken data is shown and the valley never rises from it.
 const TitleBackdrop = preload("res://addons/hatchery/ui/title_backdrop.gd")
+const Display = preload("res://addons/hatchery/settings/display.gd")
 const TITLE_ART: Texture2D = preload("res://assets/art/ui/title_screen.png")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Text = preload("res://scripts/core/text.gd")
@@ -108,9 +109,11 @@ func _build() -> void:
 	var credits_button: Button = Style.button(Text.label("title_credits"))
 	credits_button.pressed.connect(open_credits)
 	_menu.add_child(credits_button)
-	var quit_button: Button = Style.button(Text.label("title_quit"))
-	quit_button.pressed.connect(func() -> void: get_tree().quit())
-	_menu.add_child(quit_button)
+	# A browser tab cannot be closed from inside the game.
+	if Display.can_quit():
+		var quit_button: Button = Style.button(Text.label("title_quit"))
+		quit_button.pressed.connect(func() -> void: get_tree().quit())
+		_menu.add_child(quit_button)
 	notice = Style.wrapped("", 16, Style.MUTED)
 	_menu.add_child(notice)
 
