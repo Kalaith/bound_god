@@ -3,7 +3,7 @@
 Updated 16 November 2026. Only outstanding work an agent can do alone belongs
 here: bug fixes, required improvements and next steps. Hand playtests,
 listening, the closed beta, lower-spec machines and publishing are left out
-on purpose (they are under Next in [PROGRESS](PROGRESS.md)). Remove a task
+on purpose (they are under Next in [PROGRESS](docs/PROGRESS.md)). Remove a task
 when it is done and record it in PROGRESS.
 
 Review basis (16 November): `sim_checks` default suite passes 190 of 190 in
