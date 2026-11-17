@@ -43,11 +43,13 @@ static func _mark_site(sim: RefCounted, agent: RefCounted, step: Dictionary, ste
 	if step_ticks == 0:
 		var design: RefCounted = DeliberationWork.known_design(sim, agent, str(step.function))
 		var settlement: Dictionary = sim.settlements.get_settlement(agent.settlement_id)
-		if design == null or settlement.is_empty():
+		if settlement.is_empty():
 			return Fail.NO_SITE
 		# A building that stands already and needs only a few things added
-		# comes before a new one.
-		var renovation: Dictionary = Renovations.option(sim, agent.settlement_id, str(step.function))
+		# comes before a new one; chests need no design at all.
+		var renovation: Dictionary = Renovations.option(sim, agent.settlement_id, str(step.function), design == null)
+		if design == null and renovation.is_empty():
+			return Fail.NO_SITE
 		if not renovation.is_empty():
 			agent.activity = "building"
 			sim.effects.action("mark_site", agent.id, {"template_id": Renovations.PREFIX + str(renovation.renovation.id), "origin": renovation.order[0][0],

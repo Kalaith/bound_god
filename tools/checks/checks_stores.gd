@@ -7,6 +7,8 @@ const Personality = preload("res://scripts/agents/personality.gd")
 const Registry = preload("res://scripts/world/block_registry.gd")
 const Migration = preload("res://scripts/sim/save_migration.gd")
 const Stores = preload("res://tools/checks/stores.gd")
+const Build = preload("res://tools/checks/build.gd")
+const Renovations = preload("res://scripts/sim/renovations.gd")
 
 const Need = Personality.Need
 
@@ -151,3 +153,36 @@ func check_an_old_save_puts_its_pooled_stock_into_chests():
 	if absf(loose - 10.0) > 0.01 or sim.settlements.entries[1].camp == null:
 		return "the overflow was not left loose at the camp (%.1f)" % loose
 	return ""
+
+
+## Stores overflowing and no storehouse design: someone stands two chests
+## against a wall of a building that stands (renovations.gd, `anyone`).
+func check_overflowing_stores_bring_chests_without_a_design():
+	var sim: RefCounted = Sim.create(11)
+	if Build.stamp(sim, 1, "village_hall").x < 0:
+		return "no site for the village hall"
+	for agent in sim.agents:
+		for id in agent.beliefs.known_templates.duplicate():
+			var template: RefCounted = sim.template(id)
+			if template != null and template.functions.has("storehouse"):
+				agent.beliefs.known_templates.erase(id)
+	# Tree Hollow has no chest yet: its wood piles up loose at the camp.
+	sim.drop_item(sim.settlements.entries[1].camp, "wood", 30.0)
+	if not sim.settlements.overflowing(sim, 1):
+		return "thirty wood loose at the camp is not an overflow"
+	if Renovations.option(sim, 1, "storehouse", true).is_empty():
+		return "no building would take more chests"
+	var before: int = sim.settlements.chest_cells(sim, 1).size()
+	# Only the respected propose what a settlement lacks; one has looked in the chests.
+	var leader: RefCounted = sim.agents[sim.settlements.entries[1].residents[0]]
+	leader.personality.leadership = 0.6
+	leader.beliefs.stock = {"wood": 30}
+	for agent in sim.agents:
+		agent.next_deliberation = sim.calendar.tick
+	for _hour in range(sim.calendar.ticks_per_day * 3 / 30):
+		sim.run_ticks(30)
+		if sim.settlements.chest_cells(sim, 1).size() >= before + 2:
+			print("      day %d: %d chests, from %d" % [sim.calendar.day(), sim.settlements.chest_cells(sim, 1).size(), before])
+			return ""
+	var marked: Array = sim.construction.ids().map(func(id: int) -> String: return str(sim.construction.get_site(id).template_id))
+	return "no chests were added in three days (sites %s)" % str(marked)

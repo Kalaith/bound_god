@@ -45,7 +45,8 @@
 	"construction": {"vernacular_after_days": 12.0, 
 		"ticks_per_block": 6, "abandon_days": 5, "max_open_sites": 2, "common_sites": 1, "site_search_radius": 40, "site_spacing": 2,
 		"max_height_variation": 1, "builds_offered": 4, "found_home_base": 0.55,
-		"stone_walk": 12.0, "hall_residents": 6, "garden_food_days": 2.0, "people_per_garden": 5
+		"stone_walk": 12.0, "hall_residents": 6, "garden_food_days": 2.0, "people_per_garden": 5,
+		"stores_full_share": 0.15, "loose_for_chests": 20.0, "loose_reach": 6
 	},
 	"world": {
 		"size": [160, 48, 160], "chunk": 16, "sea_level": 6, "water_level": 9,

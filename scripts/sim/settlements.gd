@@ -281,6 +281,31 @@ func capacity_for(sim: RefCounted, id: int, resource: String) -> int:
 	return sum
 
 
+## The stores overflow: the chests are nearly full of wood, or goods pile up
+## loose round the camp (no chest, or none with room). People then want a
+## storehouse, or chests stood in a building that stands (renovations.gd).
+func overflowing(sim: RefCounted, id: int) -> bool:
+	var capacity: int = capacity_for(sim, id, "wood")
+	if capacity > 0 and room_for(sim, id, "wood") <= int(capacity * Balance.number("construction.stores_full_share")):
+		return true
+	return loose_at_camp(sim, id) >= Balance.number("construction.loose_for_chests")
+
+
+## Goods lying loose within reach of a settlement's camp.
+func loose_at_camp(sim: RefCounted, id: int) -> float:
+	if not entries.has(id):
+		return 0.0
+	var camp: Vector3i = entries[id].camp
+	var reach: int = Balance.integer("construction.loose_reach")
+	var sum: float = 0.0
+	for item_id in sim.items:
+		var item: Dictionary = sim.items[item_id]
+		var cell: Vector3i = item.cell
+		if absi(cell.x - camp.x) <= reach and absi(cell.z - camp.z) <= reach and absi(cell.y - camp.y) <= 2:
+			sum += float(item.amount)
+	return sum
+
+
 ## Stores into the settlement's chests within reach of `near`, nearest first.
 func add(sim: RefCounted, id: int, resource: String, count: int, near: Vector3i) -> int:
 	if not entries.has(id) or count <= 0:

@@ -255,6 +255,8 @@ static func check_templates(data: Dictionary, blocks: Dictionary) -> Array[Strin
 		if not shaped or not renovation.get("adds") is Dictionary or renovation.adds.is_empty() or not renovation.get("needs") is Dictionary:
 			errors.append("templates: malformed renovation")
 			continue
+		if renovation.has("anyone") and not renovation.anyone is bool:
+			errors.append("templates: renovation " + renovation.id + " has a non-boolean anyone")
 		if not FUNCTION_IDS.has(renovation.get("on")) or not FUNCTION_IDS.has(renovation.get("gives")):
 			errors.append("templates: renovation " + renovation.id + " names an unknown function")
 		for name in renovation.adds:

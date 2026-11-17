@@ -83,8 +83,7 @@ static func wants(sim: RefCounted, id: int) -> Array:
 		result.append([want[0], want[0], leader])
 	if Standing.food_days(sim, id) < Balance.number("construction.garden_food_days") and int(have.get("garden", 0)) < ceili(float(people) / Balance.number("construction.people_per_garden")):
 		result.append(["garden", "garden", leader])
-	var capacity: int = sim.settlements.capacity_for(sim, id, "wood")
-	if capacity > 0 and sim.settlements.room_for(sim, id, "wood") <= int(capacity * 0.15):
+	if sim.settlements.overflowing(sim, id):
 		result.append(["storehouse", "storehouse", leader])
 	if people >= Balance.integer("construction.hall_residents") and int(have.get("hall", 0)) == 0:
 		result.append(["hall", "hall", leader])
@@ -144,6 +143,13 @@ static func day(sim: RefCounted, id: int, record: Dictionary) -> void:
 		if int(want[2]) < 0 or started.has(sect):
 			continue
 		var design: RefCounted = design_for(sim, id, str(want[0]))
+		if design == null and not _open_for(sim, id, str(want[1])):
+			# Chests stood against a wall need no design (renovations.gd).
+			var chests: Dictionary = Renovations.option(sim, id, str(want[0]), true)
+			if not chests.is_empty():
+				_renovate(sim, id, chests, want)
+				started[sect] = true
+			continue
 		if design == null or _open_for(sim, id, str(want[1])):
 			continue
 		if not design.bill.is_empty() and SectHallWants.busy(sim, id, str(want[1])):

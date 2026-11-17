@@ -18,6 +18,7 @@ const Standing = preload("res://scripts/sim/standing.gd")
 const DeliberationFood = preload("res://scripts/agents/deliberation_food.gd")
 const SectPlaces = preload("res://scripts/sim/sect_places.gd")
 const SectHallWants = preload("res://scripts/sim/sect_hall_wants.gd")
+const Renovations = preload("res://scripts/sim/renovations.gd")
 
 const Kind = Goals.Kind
 const Need = Personality.Need
@@ -240,9 +241,8 @@ static func _propose(sim: RefCounted, agent: RefCounted, out: Array, base: float
 		return
 	var id: int = agent.settlement_id
 	var wants: Array = []
-	# Full chests, not bins: a granary has no room for wood or berries.
-	var capacity: int = sim.settlements.capacity_for(sim, id, "wood")
-	if capacity > 0 and sim.settlements.room_for(sim, id, "wood") <= int(capacity * 0.15):
+	# Full chests (not bins: a granary has no room for wood), or goods loose.
+	if sim.settlements.overflowing(sim, id):
 		wants.append(["storehouse", "reason_stores_full", 0.9])
 	var have: Dictionary = _functions_in(sim, id)
 	# A new place with no roof at all wants one before anything else.
@@ -268,7 +268,11 @@ static func _propose(sim: RefCounted, agent: RefCounted, out: Array, base: float
 	var master: float = Balance.number("halls.master_propose") if int(sect.get("master", -1)) == agent.id else 0.0
 	for want in wants:
 		var design: RefCounted = known_design(sim, agent, want[0])
-		if design == null or not means_believed(sim, agent, design) or (SectHallWants.busy(sim, id, want[0]) and not design.bill.is_empty()):
+		if design == null:
+			# Chests stood against a wall need no design (renovations.gd).
+			if want[0] != "storehouse" or Renovations.option(sim, id, want[0], true).is_empty() or not agent.beliefs.believes_stock("wood"):
+				continue
+		elif not means_believed(sim, agent, design) or (SectHallWants.busy(sim, id, want[0]) and not design.bill.is_empty()):
 			continue
 		if _site_open_for(sim, id, want[0]):
 			continue

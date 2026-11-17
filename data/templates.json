@@ -32,6 +32,9 @@
 		{"id": "herb_garden", "requires": {"herb_bed": 4}, "requires_any": [], "roofed": [], "roof_reach": 4, "qi_at_least": 0.3, "capacity": {"herb_beds": "herb_bed"}}
 	],
 	"renovations": [
+		{"id": "store_chests", "name": "More chests in the storehouse", "on": "storehouse", "gives": "storehouse", "adds": {"storage_chest": 2}, "needs": {}, "anyone": true},
+		{"id": "hall_chests", "name": "Chests along the hall's walls", "on": "hall", "gives": "storehouse", "adds": {"storage_chest": 2}, "needs": {}, "anyone": true},
+		{"id": "home_chests", "name": "Chests in the home", "on": "dwelling", "gives": "storehouse", "adds": {"storage_chest": 2}, "needs": {}, "anyone": true},
 		{"id": "store_library", "name": "Scripture shelves in the storehouse", "on": "storehouse", "gives": "library", "adds": {"scripture_shelf": 2, "lectern": 1}, "needs": {}},
 		{"id": "hall_lectern", "name": "A lectern in the hall", "on": "hall", "gives": "lecture_hall", "adds": {"lectern": 1, "bench": 2}, "needs": {}},
 		{"id": "home_infirmary", "name": "A medicine cabinet in the home", "on": "dwelling", "gives": "infirmary", "adds": {"medicine_cabinet": 1}, "needs": {"bed": 2}},

@@ -5,7 +5,9 @@ extends RefCounted
 ## catalog is `renovations` in templates.json. A renovation is known to anyone
 ## who knows a design with the function it gives, is preferred to a new
 ## building while a fitting one stands, and is raised as an ordinary site
-## whose order holds only the added blocks. Nothing is taken away.
+## whose order holds only the added blocks. Nothing is taken away. One marked
+## `anyone` needs no design known (two more chests against a wall), and one
+## that gives the function it is on enlarges it (a fuller storehouse).
 const Data = preload("res://scripts/core/data.gd")
 const Registry = preload("res://scripts/world/block_registry.gd")
 const RoomProbe = preload("res://scripts/world/room_probe.gd")
@@ -37,12 +39,14 @@ static func name_of(template_id: String) -> String:
 ## The first renovation that would give a settlement `function`: a standing
 ## building there with the function it starts from, room inside for what it
 ## lacks, and nobody already at work on it. {renovation, structure, order} or {}.
-static func option(sim: RefCounted, settlement_id: int, function: String) -> Dictionary:
+## With `anyone_only`, only the renovations that need no design known.
+static func option(sim: RefCounted, settlement_id: int, function: String, anyone_only: bool = false) -> Dictionary:
 	for renovation in catalog():
-		if str(renovation.gives) != function:
+		if str(renovation.gives) != function or (anyone_only and not bool(renovation.get("anyone", false))):
 			continue
+		var enlarges: bool = str(renovation.on) == function
 		for entry in sim.structures.built():
-			if not entry.functions.has(str(renovation.on)) or entry.functions.has(function) or not entry.closed:
+			if not entry.functions.has(str(renovation.on)) or (entry.functions.has(function) and not enlarges) or not entry.closed:
 				continue
 			if sim.settlements.at_cell(entry.anchor) != settlement_id or not _fits(entry, renovation):
 				continue

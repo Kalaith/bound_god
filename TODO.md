@@ -42,8 +42,6 @@ looked at or played.
 - [ ] **Three homeless at the largest radius.** Tree Hollow at radius 40
   finds no site for its last homeless. Let the site finder fall back to a
   smaller design or a second storey, or let them join another settlement.
-- [ ] **People never build storage chests** themselves; only an offered
-  storehouse adds them. Add a want for chests when the stores overflow.
 - [ ] **Weeds outpace weeding** on large fields (37 weedy crops in a day,
   halving yields). Scale the weeding want with field size.
 - [ ] **Mental breaks run high** in large settlements (over 100 in 45 days,
