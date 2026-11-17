@@ -80,9 +80,6 @@ looked at or played.
 
 ## 5. Docs
 
-- [ ] **Prune Known issues in PROGRESS.** The entries about the 4.2.2
-  tooling, Mono `Run.ps1` and `--editor --quit` not finishing are stale on
-  4.7.2 (the import exits 0), and the M19b failure is listed twice.
 - [ ] **`docs/PROGRESS.md` is 129 KB** in very long lines. Move finished
   milestones M0 to M20 into an archive file so the live file is readable.
 
