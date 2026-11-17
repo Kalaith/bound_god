@@ -5,7 +5,7 @@ This repository holds The Bound God, a third-person voxel game in Godot in which
 Read before working:
 
 - `docs/GAME_DESIGN.md`: what the game is. Respect its pillars and its Decision / Leaning / Tuning / Later / Open markings.
-- `docs/PROGRESS.md`: where work stands, what is built, decisions taken while building, known issues and what is next. With the code, it is the reference for what is built.
+- `docs/PROGRESS.md`: where work stands, what is built, decisions taken while building, known issues and what is next. With the code, it is the reference for what is built; milestones M0 to M20b are in `docs/PROGRESS_ARCHIVE.md`.
 
 Reference, read when relevant:
 

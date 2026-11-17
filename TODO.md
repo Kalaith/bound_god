@@ -80,9 +80,6 @@ looked at or played.
 
 ## 5. Docs
 
-- [ ] **`docs/PROGRESS.md` is 129 KB** in very long lines. Move finished
-  milestones M0 to M20 into an archive file so the live file is readable.
-
 ## Rules that still hold
 
 - Runtime errors inside the simulation do not fail `sim_checks`: grep every
