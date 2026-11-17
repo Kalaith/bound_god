@@ -14,7 +14,6 @@ const EffectsFood = preload("res://scripts/sim/effects_food.gd")
 const EffectsCultivation = preload("res://scripts/sim/effects_cultivation.gd")
 const DesignsLore = preload("res://scripts/sim/designs_lore.gd")
 const Woods = preload("res://scripts/sim/woods.gd")
-const Text = preload("res://scripts/core/text.gd")
 const Homes = preload("res://scripts/sim/homes.gd")
 const ResourceSites = preload("res://scripts/sim/resource_sites.gd")
 const Elixirs = preload("res://scripts/sim/elixirs.gd")
@@ -336,11 +335,11 @@ static func _settle(sim: RefCounted, agent: RefCounted, index: int, branch: int 
 		if camp.x < 0 or chest.x < 0:
 			agent.step_result = {"settled": 0}
 			return
-		id = sim.settlements.create(Text.label(ground.name), ground.center, camp, sim.calendar.tick)
+		id = sim.settlements.create(str(ground.name), ground.center, camp, sim.calendar.tick)
 		sim.settlements.entries[id]["ground"] = index
 		agent.carrying.amount = float(agent.carrying.amount) - 1.0
 		sim.set_block(chest, Registry.id("storage_chest"), 0, "npc:%d" % agent.id)
-		sim.chronicle_event("settlement_founded", id, {"name": agent.full_name(), "place": Text.label(ground.name), "from": from}, "cause_devotion", [agent.id])
+		sim.chronicle_event("settlement_founded", id, {"name": agent.full_name(), "place": str(ground.name), "from": from}, "cause_devotion", [agent.id])
 	sim.set_home(agent, -1)
 	sim.settlements.join(agent, id)
 	var settlement: Dictionary = sim.settlements.entries[id]

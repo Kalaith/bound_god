@@ -52,9 +52,6 @@ looked at or played.
 - [ ] **A pinned person in a frozen region does not wake the god**, and the
   chronicle screen shows only the current region. Fix both in the campaign
   layer with a check each.
-- [ ] **Shrine and settlement names are stored worded** in the language the
-  world was made in. Store label keys as sect names do, and migrate saves.
-
 ## 3. Performance
 
 - [ ] **Building-site search hitches** for about 160 ms in one tick. Spread
@@ -77,6 +74,39 @@ looked at or played.
 - [ ] **Snow cover is estimated, not simulated.** Either simulate cover per
   column cheaply or keep the estimate and make it agree with the weather a
   save reloads into.
+
+## Screen fit: a real 1920x1080 layout (from spiritwright, 18 Nov 2026)
+
+Spiritwright (commit `4a335a1`) now lays out at 1920x1080 on a 1080p screen
+instead of stretching a 1280x720 layout by 1.5x, so bigger screens show more
+room, not bigger text. How it works: `project.godot` has a 1920x1080 viewport
+with `stretch/mode="canvas_items"` and `stretch/aspect="expand"`, and
+`scripts/ui/screen_fit.gd` (started from `main.gd`'s `_ready` with
+`ScreenFit.watch(get_tree().root)`) sets `root.content_scale_size` on every
+resize. Windows between 1280x720 and 1920x1080 get one layout unit per
+pixel. Larger screens are scaled up so the layout stays at least 1920x1080
+(4K doubles), and smaller ones are shrunk to a 1280x720 layout. The Interface
+size setting (`content_scale_factor`) still multiplies on top. Use the
+toolkit's copy once it is lifted (see `godot_toolkit/TODO.md`); until then,
+copy spiritwright's file.
+
+- [ ] Already a 1920x1080 viewport with `expand`, but nothing sets
+  `content_scale_size`, so the default 1600x900 window (and any laptop
+  screen) shrinks every letter to 83% or less. Mount screen fit so 1280-1920
+  windows are one unit per pixel.
+- [ ] `presentation/capture_feel.gd` forces `content_scale_factor = 1.5`
+  for captures; recheck its framing once the layout size changes with the
+  window.
+- [ ] `hud.gd` already keeps its corner clear of the hotbar at 1280x720;
+  recheck the hotbar, notices and calendar at 1600x900 and 1920x1080.
+- [ ] Capture every screen (title, settings, the main play screen and each
+  panel/overlay) at 1920x1080, 1600x900, 1280x720 and 1280x800, and look at
+  them: nothing pinned to the old 1280 edge, no panel left skinny in the
+  middle of a wide layout, no text overlapping. Then play the web build in
+  Chrome at a full-screen 1080p window and a small one.
+- [ ] Toggle full screen and drag-resize the window mid-screen: anything
+  sized once at build time (e.g. `get_viewport_rect()` read in `_ready`)
+  must follow `resized`, or it keeps the old width.
 
 ## Rules that still hold
 

@@ -3,11 +3,12 @@ extends RefCounted
 ## and what it still lacks. Shared by the settlement panel and the guide.
 const Text = preload("res://scripts/core/text.gd")
 const Standing = preload("res://scripts/sim/standing.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 
 ## "Tree Hollow is a hamlet."
 static func title(settlement: Dictionary) -> String:
-	return Text.format("standing_is", {"place": settlement.name, "standing": Text.label("standing_" + str(settlement.get("standing", "camp")))})
+	return Text.format("standing_is", {"place": Names.word(settlement.name), "standing": Text.label("standing_" + str(settlement.get("standing", "camp")))})
 
 
 ## One line per criterion of the next level, met or not, or [] at the top.
@@ -38,5 +39,5 @@ static func advice(sim: RefCounted, id: int) -> String:
 			lack = str(line.key)
 	if lack.is_empty():
 		return ""
-	return Text.format("guide_standing", {"place": settlement.name, "standing": Text.label("standing_" + str(settlement.get("standing", "camp"))),
+	return Text.format("guide_standing", {"place": Names.word(settlement.name), "standing": Text.label("standing_" + str(settlement.get("standing", "camp"))),
 		"next": Text.label("standing_" + next), "met": met, "total": lines.size(), "advice": Text.label("guide_lack_" + lack)})

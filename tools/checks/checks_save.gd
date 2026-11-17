@@ -7,6 +7,8 @@ const SaveStore = preload("res://scripts/core/save_store.gd")
 const Campaign = preload("res://scripts/sim/campaign.gd")
 const CampaignState = preload("res://scripts/sim/campaign_state.gd")
 const WorldIO = preload("res://scripts/presentation/world_io.gd")
+const Names = preload("res://scripts/core/names.gd")
+const Text = preload("res://scripts/core/text.gd")
 
 
 func check_a_saved_world_continues_identically():
@@ -111,4 +113,37 @@ func check_the_slice_save_loads_through_migration():
 	newer.schema_version = SimState.SCHEMA + 1
 	if SimState.problem(newer, again.chunks) != "save_version":
 		return "a save from a newer version was not refused"
+	return ""
+
+
+## Names are stored as label keys and worded on display, so a world reads in
+## the language it is shown in; a save from before keeps its places by name.
+func check_names_are_keys_and_old_worded_names_migrate():
+	var sim: RefCounted = Sim.create(11)
+	var hollow: Dictionary = sim.settlements.entries[1]
+	if str(hollow.name) != "place_tree_hollow":
+		return "Tree Hollow is stored as %s, not its key" % str(hollow.name)
+	for id in sim.faith.shrines:
+		if not Names.is_key(str(sim.faith.shrines[id].name)):
+			return "shrine %d is stored worded: %s" % [id, str(sim.faith.shrines[id].name)]
+	if Names.word(Names.compose("shrine_named", "place_tree_hollow")) != Text.format("shrine_named", {"place": Text.label("place_tree_hollow")}):
+		return "a raised shrine's name is not worded from its place"
+	# An older save: everything worded in English.
+	hollow.name = Text.label("place_tree_hollow")
+	for id in sim.faith.shrines:
+		sim.faith.shrines[id].name = Names.word(str(sim.faith.shrines[id].name))
+	var raised: String = Text.format("shrine_named", {"place": Text.label("place_tree_hollow")})
+	sim.chronicle.add(sim.calendar.tick, 1, "shrine_raised", Text.label("place_tree_hollow"), {"shrine": raised, "name": "Wenna Elmstead"}, "")
+	var saved: Dictionary = SimState.capture(sim)
+	var restored: RefCounted = SimState.restore(bytes_to_var(var_to_bytes(saved.sim)), bytes_to_var(var_to_bytes(saved.chunks)))
+	if str(restored.settlements.entries[1].name) != "place_tree_hollow":
+		return "an old worded settlement name did not become its key: %s" % str(restored.settlements.entries[1].name)
+	for id in restored.faith.shrines:
+		if not Names.is_key(str(restored.faith.shrines[id].name)):
+			return "an old worded shrine name did not become its key: %s" % str(restored.faith.shrines[id].name)
+	var entry: Dictionary = restored.chronicle.entries.back()
+	if str(entry.place) != "place_tree_hollow" or str(entry.args.shrine) != "shrine_named|place_tree_hollow" or str(entry.args.name) != "Wenna Elmstead":
+		return "the chronicle's old names did not migrate: %s %s" % [str(entry.place), str(entry.args)]
+	if Names.key_of("Somewhere Unknown") != "Somewhere Unknown":
+		return "a name matching no key was changed"
 	return ""

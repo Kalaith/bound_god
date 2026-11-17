@@ -12,6 +12,7 @@ const Template = preload("res://scripts/building/template.gd")
 const Construction = preload("res://scripts/sim/construction.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 
 static func daily(sim: RefCounted) -> void:
@@ -99,7 +100,7 @@ static func devise(sim: RefCounted, id: int) -> String:
 	sim.settlements.next_design = number + 1
 	var definition: Dictionary = {
 		"id": "devised_%d_%d" % [id, number],
-		"name": Text.format("design_vernacular", {"place": str(settlement.name)}),
+		"name": Text.format("design_vernacular", {"place": Names.word(str(settlement.name))}),
 		"author": deviser.full_name(),
 		"legend": {".": "air", "W": "cobble" if stone else "planks", "L": "log", "D": "door", "B": "bed", "R": "thatch" if grass else "planks"},
 		"entrance": [width / 2, 0, 0],

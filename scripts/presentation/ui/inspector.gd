@@ -17,6 +17,7 @@ const InspectorCultivation = preload("res://scripts/presentation/ui/inspector_cu
 const Personality = preload("res://scripts/agents/personality.gd")
 const Plans = preload("res://scripts/agents/plans.gd")
 const Data = preload("res://scripts/core/data.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 const TABS: Array[String] = ["mind", "needs", "bonds", "life", "faith", "cultivation"]
 
@@ -201,7 +202,7 @@ func _process(delta: float) -> void:
 	_refresh_left = 0.25
 	var agent: RefCounted = sim.agents[agent_id]
 	_name.text = agent.full_name()
-	var place: String = sim.settlements.get_settlement(agent.settlement_id).get("name", "")
+	var place: String = Names.word(str(sim.settlements.get_settlement(agent.settlement_id).get("name", "")))
 	_subtitle.text = Text.format("inspect_subtitle", {"age": int(agent.age_years), "role": agent.backstory.get("former_role", ""),
 		"place": place, "activity": Text.label("activity_" + agent.activity)})
 	match TABS[_tabs.current_tab]:

@@ -5,13 +5,12 @@ const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Generation = preload("res://scripts/agents/generation.gd")
 const Mind = preload("res://scripts/agents/mind.gd")
 const Movement = preload("res://scripts/sim/movement.gd")
-const Text = preload("res://scripts/core/text.gd")
 
 
 static func found(sim: RefCounted, options: Dictionary) -> void:
 	var tree: Vector3i = sim.features.sacred_tree
 	var camp: Vector3i = sim.nav.nearest_walkable(tree + Vector3i(4, 0, -3), 5)
-	var hollow: int = sim.settlements.create(Text.label("place_tree_hollow"), tree, camp, sim.calendar.tick)
+	var hollow: int = sim.settlements.create("place_tree_hollow", tree, camp, sim.calendar.tick)
 	if options.get("people", true):
 		var count: int = int(options.get("travellers", Balance.integer("population.travellers")))
 		for i in range(count):
@@ -28,7 +27,7 @@ static func _found_hamlet(sim: RefCounted, options: Dictionary) -> void:
 	var hamlet: Dictionary = sim.features.hamlet
 	var center: Vector3i = hamlet.center
 	var camp: Vector3i = sim.nav.nearest_walkable(center, 4)
-	var id: int = sim.settlements.create(Text.label("place_ridge_hamlet"), center, camp, sim.calendar.tick)
+	var id: int = sim.settlements.create("place_ridge_hamlet", center, camp, sim.calendar.tick)
 	# The miners' goods lie in the chests on their square.
 	var chests: Array = hamlet.get("chests", [])
 	var goods: Dictionary = Balance.dict("population.hamlet_stock")

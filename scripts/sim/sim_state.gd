@@ -7,6 +7,7 @@ extends RefCounted
 const Agent = preload("res://scripts/agents/agent.gd")
 const Migration = preload("res://scripts/sim/save_migration.gd")
 const TreeAbilities = preload("res://scripts/sim/tree_abilities.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 const SCHEMA: int = 5
 ## Older schemas that still load, migrated on the way in.
@@ -104,6 +105,8 @@ static func restore(state: Dictionary, chunks: Dictionary) -> RefCounted:
 	sim.requests.from_dict(state.requests)
 	sim.threats.from_dict(state.threats)
 	sim.raids.from_dict(state.raids)
+	# Names were stored worded before they were label keys.
+	Names.migrate(sim)
 	sim.command_log = state.command_log
 	sim.kindled = state.kindled
 	sim.veils = state.veils

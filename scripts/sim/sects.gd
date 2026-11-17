@@ -13,6 +13,7 @@ const Text = preload("res://scripts/core/text.gd")
 const Mind = preload("res://scripts/agents/mind.gd")
 const CultivationState = preload("res://scripts/agents/cultivation_state.gd")
 const SectHalls = preload("res://scripts/sim/sect_halls.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 const DOCTRINE: Array[String] = ["openness", "martial", "secrecy", "mercy", "ambition"]
 const RANKS: Array[String] = ["disciple", "elder", "master"]
@@ -115,7 +116,7 @@ func name_for(sim: RefCounted, founder: RefCounted) -> Dictionary:
 			adjective = str(names.adjectives[id])
 			break
 	var nouns: Array = names.nouns
-	var noun: String = str(nouns[(founder.id + sim.settlements.get_settlement(founder.settlement_id).get("name", "").length()) % nouns.size()])
+	var noun: String = str(nouns[(founder.id + Names.word(str(sim.settlements.get_settlement(founder.settlement_id).get("name", ""))).length()) % nouns.size()])
 	return {"adjective": adjective, "noun": noun}
 
 

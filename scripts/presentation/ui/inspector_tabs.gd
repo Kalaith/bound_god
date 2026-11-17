@@ -8,6 +8,7 @@ const Personality = preload("res://scripts/agents/personality.gd")
 const Beliefs = preload("res://scripts/agents/beliefs.gd")
 const FaithState = preload("res://scripts/agents/faith_state.gd")
 const Data = preload("res://scripts/core/data.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 
 static func _color(color: Color, text: String) -> String:
@@ -99,7 +100,7 @@ static func faith(sim: RefCounted, agent: RefCounted) -> String:
 	for i in range(FaithState.ASPECTS.size()):
 		aspects.append("%s %d%%" % [Text.label("aspect_" + FaithState.ASPECTS[i]), roundi(state.aspects[i] * 100.0)])
 	lines.append(", ".join(aspects))
-	var shrine: String = sim.faith.shrine_name(sim, int(state.shrine_id)) if sim.faith != null and int(state.shrine_id) >= 0 else Text.label("inspect_no_shrine")
+	var shrine: String = Names.word(sim.faith.shrine_name(sim, int(state.shrine_id))) if sim.faith != null and int(state.shrine_id) >= 0 else Text.label("inspect_no_shrine")
 	lines.append(Text.format("inspect_attends", {"shrine": shrine}))
 	if int(state.last_prayer_tick) >= 0:
 		var intent: Dictionary = state.last_intent

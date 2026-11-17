@@ -9,6 +9,7 @@ const ShrineMenu = preload("res://scripts/presentation/ui/shrine_menu.gd")
 const AgentText = preload("res://scripts/presentation/ui/agent_text.gd")
 const Movement = preload("res://scripts/sim/movement.gd")
 const CommandsWorld = preload("res://scripts/sim/commands_world.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 var sim: RefCounted
 var main: Node3D
@@ -127,7 +128,7 @@ func _on_god_event(event: Dictionary) -> void:
 			var cell: Vector3i = sim.faith.shrine_access(sim, int(event.to), shrine.cell)
 			main.avatar.set_dormant(false)
 			main.avatar.global_position = Movement.center(cell) + Vector3(0, 0.2, 0)
-			main.hud.flash(Text.format("god_event_" + str(event.kind), {"shrine": shrine.name}))
+			main.hud.flash(Text.format("god_event_" + str(event.kind), {"shrine": Names.word(shrine.name)}))
 		"dormant":
 			main.avatar.set_dormant(true)
 			main.hud.flash(Text.label("god_event_dormant"), true)
@@ -138,8 +139,8 @@ func shrine_line() -> String:
 	if shrine.is_empty():
 		return ""
 	if sim.god.dormant:
-		return Text.format("hud_dormant", {"shrine": shrine.name})
-	return Text.format("hud_shrine", {"shrine": shrine.name, "favour": roundi(float(shrine.favour)), "renown": sim.god.renown})
+		return Text.format("hud_dormant", {"shrine": Names.word(shrine.name)})
+	return Text.format("hud_shrine", {"shrine": Names.word(shrine.name), "favour": roundi(float(shrine.favour)), "renown": sim.god.renown})
 
 
 ## The last three prayers heard at the shrine the god stands at.

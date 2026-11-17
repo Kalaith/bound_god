@@ -23,7 +23,7 @@ static func _valley() -> RefCounted:
 
 
 static func _note(sim: RefCounted, kind: String, args: Dictionary = {}, cause: String = "") -> void:
-	sim.chronicle.add(sim.calendar.tick, sim.calendar.day(), kind, "Tree Hollow", args, cause)
+	sim.chronicle.add(sim.calendar.tick, sim.calendar.day(), kind, "place_tree_hollow", args, cause)
 
 
 func check_new_world_options_reach_the_campaign():

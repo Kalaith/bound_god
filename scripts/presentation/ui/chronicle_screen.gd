@@ -7,6 +7,7 @@ const Text = preload("res://scripts/core/text.gd")
 const ChronicleText = preload("res://scripts/presentation/ui/chronicle_text.gd")
 const ChronicleExport = preload("res://scripts/presentation/ui/chronicle_export.gd")
 const SagaText = preload("res://scripts/presentation/ui/saga_text.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 var sim: RefCounted
 ## The campaign: its ages head the chronicle, and it is what is exported (M23).
@@ -68,7 +69,8 @@ func open() -> void:
 	_places.clear()
 	_places.add_item(Text.label("chronicle_everywhere"))
 	for id in sim.settlements.ids():
-		_places.add_item(sim.settlements.entries[id].name)
+		_places.add_item(Names.word(sim.settlements.entries[id].name))
+		_places.set_item_metadata(_places.item_count - 1, sim.settlements.entries[id].name)
 	_count = -1
 	show()
 
@@ -77,7 +79,7 @@ func _process(_delta: float) -> void:
 	if not visible or sim == null or sim.chronicle.entries.size() == _count:
 		return
 	_count = sim.chronicle.entries.size()
-	var place: String = "" if _places.selected <= 0 else _places.get_item_text(_places.selected)
+	var place: String = "" if _places.selected <= 0 else str(_places.get_item_metadata(_places.selected))
 	var lines: Array[String] = []
 	var ages: Array = campaign.ages if campaign != null else []
 	var age_index: int = ages.size() - 1

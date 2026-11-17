@@ -11,6 +11,7 @@ const Standing = preload("res://scripts/sim/standing.gd")
 const StandingText = preload("res://scripts/presentation/ui/standing_text.gd")
 const Sects = preload("res://scripts/sim/sects.gd")
 const Branches = preload("res://scripts/sim/branches.gd")
+const Names = preload("res://scripts/core/names.gd")
 ## Goods listed on the panel, food last.
 const STOCK: Array[String] = ["wood", "stone", "thatch", "ore", "seed", "tree_seed", "berries", "grain", "meal"]
 
@@ -87,7 +88,7 @@ func _process(delta: float) -> void:
 		_title.text = Text.label("settlement_none")
 		_body.text = ""
 		return
-	_title.text = settlement.name
+	_title.text = Names.word(settlement.name)
 	var lines: Array[String] = []
 	var present: int = 0
 	var homeless: int = 0

@@ -6,7 +6,7 @@ extends RefCounted
 ## the shrine the god stands at expels the avatar, or leaves the god dormant.
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Registry = preload("res://scripts/world/block_registry.gd")
-const Text = preload("res://scripts/core/text.gd")
+const Names = preload("res://scripts/core/names.gd")
 const FaithPeople = preload("res://scripts/sim/faith_people.gd")
 const Miracles = preload("res://scripts/sim/miracles.gd")
 const Template = preload("res://scripts/building/template.gd")
@@ -36,13 +36,13 @@ func setup(sim: RefCounted) -> void:
 		return
 	var tree: Vector3i = sim.features.sacred_tree
 	var hollow: int = sim.settlements.at_cell(tree)
-	var id: int = add(sim, "tree", tree, hollow, Text.label("shrine_sacred_tree"), "active")
+	var id: int = add(sim, "tree", tree, hollow, "shrine_sacred_tree", "active")
 	shrines[id].favour = Balance.number("shrines.start_favour")
 	sim.god.active_shrine_id = id
 	sim.god.avatar_cell = tree + Vector3i(0, 0, 4)
 	if sim.features.has("ruin"):
 		var ruin: Dictionary = sim.features.ruin
-		var ridge: int = add(sim, "altar", ruin.altar, sim.settlements.at_cell(ruin.altar), Text.label("shrine_ridge_altar"), "fallen")
+		var ridge: int = add(sim, "altar", ruin.altar, sim.settlements.at_cell(ruin.altar), "shrine_ridge_altar", "fallen")
 		shrines[ridge].condition = 0.0
 		var template: RefCounted = Template.from_starter(Data.starter(ruin.template))
 		var layout: Array = []
@@ -160,8 +160,8 @@ func on_block(sim: RefCounted, cell: Vector3i, old: int, block: int, source: Str
 		if block != Registry.id(ANCHORS[kind]) or old == block:
 			continue
 		var settlement: int = sim.settlements.at_cell(cell)
-		var place: String = sim.settlements.get_settlement(settlement).get("name", Text.label("somewhere"))
-		var name: String = Text.format("shrine_named" if kind == "altar" else "shrine_cutting_named", {"place": place})
+		var place: String = sim.settlements.get_settlement(settlement).get("name", "somewhere")
+		var name: String = Names.compose("shrine_named" if kind == "altar" else "shrine_cutting_named", place)
 		var id: int = add(sim, kind, cell, settlement, name, "dormant")
 		if kind == "cutting":
 			sync_sources(sim)

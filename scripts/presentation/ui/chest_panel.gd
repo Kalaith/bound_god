@@ -7,6 +7,7 @@ signal closed
 signal transfer(chest: Vector3i, resource: String, amount: int)
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Text = preload("res://scripts/core/text.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 const RESOURCES: Array[String] = ["wood", "stone", "thatch", "berries", "ore", "grain", "seed", "meal", "tree_seed"]
 const STEPS: Array[int] = [1, 10]
@@ -97,7 +98,7 @@ func _process(_delta: float) -> void:
 	_title.text = Text.format("bin_title" if sim.settlements.bins.has(chest) else "chest_title", {"total": sim.settlements.chest_total(chest), "capacity": capacity})
 	var owner: int = sim.settlements.chest_owner(chest)
 	if owner >= 0:
-		_owner.text = Text.format("chest_owner", {"place": sim.settlements.get_settlement(owner).name})
+		_owner.text = Text.format("chest_owner", {"place": Names.word(sim.settlements.get_settlement(owner).name)})
 		_owner.add_theme_color_override("font_color", Style.WHITE)
 	else:
 		_owner.text = Text.label("chest_no_owner")

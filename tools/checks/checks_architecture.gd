@@ -17,6 +17,7 @@ const Tribulations = preload("res://scripts/sim/tribulations.gd")
 const SiteFinder = preload("res://scripts/building/site_finder.gd")
 const AbstractWorld = preload("res://scripts/sim/abstract/abstract_world.gd")
 const Vernacular = preload("res://scripts/sim/vernacular.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 const NONE := Vector3i(-1, -1, -1)
 
@@ -282,7 +283,7 @@ func check_a_settlement_with_no_home_design_devises_one():
 	for agent_id in there:
 		if sim.agents[agent_id].is_present() and not sim.agents[agent_id].beliefs.known_templates.has(devised):
 			return "%s did not learn the devised home" % sim.agents[agent_id].full_name()
-	if not sim.template_name(devised).contains(str(settlement.name)):
+	if not sim.template_name(devised).contains(Names.word(str(settlement.name))):
 		return "the devised home is not named from the place: %s" % sim.template_name(devised)
 	for _hour in range(sim.calendar.ticks_per_day * 3 / 30):
 		sim.run_ticks(30)

@@ -7,6 +7,7 @@ const Registry = preload("res://scripts/world/block_registry.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Data = preload("res://scripts/core/data.gd")
 const StandingText = preload("res://scripts/presentation/ui/standing_text.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 
 ## The guide's step for now as {id, text}, or {} once the god has found its way.
@@ -85,9 +86,9 @@ static func _village_line(sim: RefCounted, hollow: int) -> Dictionary:
 	if asked:
 		return {}
 	if founded < 0:
-		return _say("guide_found", {"place": sim.settlements.entries[hollow].name})
+		return _say("guide_found", {"place": Names.word(sim.settlements.entries[hollow].name)})
 	if not sim.faith.settlement_has_shrine(sim, founded):
-		return _say("guide_found_shrine", {"place": sim.settlements.entries[founded].name})
+		return _say("guide_found_shrine", {"place": Names.word(sim.settlements.entries[founded].name)})
 	return {}
 
 

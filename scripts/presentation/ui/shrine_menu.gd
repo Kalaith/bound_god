@@ -16,6 +16,7 @@ const Text = preload("res://scripts/core/text.gd")
 const Data = preload("res://scripts/core/data.gd")
 const Miracles = preload("res://scripts/sim/miracles.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 var sim: RefCounted
 ## Shrines of every region are listed, each under its region's name (M22).
@@ -124,7 +125,7 @@ func _process(delta: float) -> void:
 		return
 	_refresh_left = 0.5
 	var shrine: Dictionary = sim.faith.current(sim)
-	_title.text = str(shrine.get("name", Text.label("shrine_none")))
+	_title.text = Names.word(str(shrine.get("name", "shrine_none")))
 	_status.text = Text.format("shrine_menu_status", {"favour": roundi(float(shrine.get("favour", 0.0))), "support": "%.1f" % float(shrine.get("support", 0.0)),
 		"condition": roundi(float(shrine.get("condition", 0.0))), "renown": sim.god.renown, "state": Text.label("shrine_state_" + str(shrine.get("state", "fallen")))})
 	var key: String = "%d|%d|%s|%d" % [sim.god.active_shrine_id, sim.god.renown, avatar_cell, ceili(float(Miracles.transfer_wait(sim)) / sim.calendar.ticks_per_hour())]
@@ -159,7 +160,7 @@ func _rebuild_shrines() -> void:
 			region_shown = region
 			_shrines.add_child(Style.label(Text.label(str(campaign.regions[region].name)), 18, Style.MUTED))
 		var line := HBoxContainer.new()
-		var label: Label = Style.label("%s · %s" % [shrine.name, Text.label("shrine_state_" + str(shrine.state))], 20)
+		var label: Label = Style.label("%s · %s" % [Names.word(shrine.name), Text.label("shrine_state_" + str(shrine.state))], 20)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(label)
 		if region != here or id != sim.god.active_shrine_id:

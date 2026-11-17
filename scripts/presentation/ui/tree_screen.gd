@@ -9,6 +9,7 @@ const Relics = preload("res://scripts/sim/relics.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Data = preload("res://scripts/core/data.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 var sim: RefCounted
 var _body: RichTextLabel
@@ -126,7 +127,7 @@ static func _relic_lines(sim: RefCounted, growth: RefCounted, lines: Array[Strin
 	## where -> count, in first-seen order
 	var places: Dictionary = {}
 	for relic in growth.relics:
-		var shrine: String = str(sim.faith.get_shrine(Relics.shrine_of(sim, relic)).get("name", ""))
+		var shrine: String = Names.word(str(sim.faith.get_shrine(Relics.shrine_of(sim, relic)).get("name", "")))
 		var key: String
 		if int(relic.get("carried", -1)) >= 0:
 			key = Text.format("tree_relics_carried", {"name": sim.agents[int(relic.carried)].full_name()})

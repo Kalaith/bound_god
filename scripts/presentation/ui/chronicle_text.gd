@@ -2,6 +2,7 @@ extends RefCounted
 ## One chronicle entry as a line: what happened, where, and why. Causes are a
 ## label key, optionally with "|"-separated values for {0}, {1}...
 const Text = preload("res://scripts/core/text.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 
 static func cause(value: String) -> String:
@@ -37,6 +38,8 @@ static func word(value: Variant) -> Variant:
 			or value.begins_with("unlock_") or value.begins_with("phase_") or value.begins_with("awakened_")
 			or value.begins_with("doctrine_") or value.begins_with("school_")) and Text.has(value):
 		return Text.label(value)
+	if value is String and Names.is_key(value):
+		return Names.word(value)
 	if value is String and (value.begins_with("resource_") or value.begins_with("function_") or value.begins_with("threat_")) and Text.has(value):
 		return Text.label(value).to_lower()
 	return value
@@ -53,5 +56,5 @@ static func line(entry: Dictionary, with_day: bool = true) -> String:
 	var why: String = cause(str(entry.cause))
 	if not why.is_empty():
 		text += " " + Text.format("chronicle_because", {"cause": why})
-	var head: String = Text.format("chronicle_head", {"day": entry.day, "place": entry.place}) if with_day else ""
+	var head: String = Text.format("chronicle_head", {"day": entry.day, "place": Names.word(str(entry.place))}) if with_day else ""
 	return (head + "  " + text).strip_edges()

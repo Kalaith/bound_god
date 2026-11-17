@@ -7,7 +7,6 @@ extends RefCounted
 ## have never heard of the god. Randomness from the region's own stream.
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Data = preload("res://scripts/core/data.gd")
-const Text = preload("res://scripts/core/text.gd")
 const Registry = preload("res://scripts/world/block_registry.gd")
 const Template = preload("res://scripts/building/template.gd")
 const SiteFinder = preload("res://scripts/building/site_finder.gd")
@@ -20,7 +19,7 @@ const Regions = preload("res://scripts/sim/regions.gd")
 static func found(sim: RefCounted, archetype: Dictionary) -> void:
 	var home: Dictionary = sim.features.home
 	var camp: Vector3i = sim.nav.nearest_walkable(home.center + Vector3i(3, 0, 3), 5)
-	var id: int = sim.settlements.create(Text.label(str(home.name)), home.center, camp, sim.calendar.tick)
+	var id: int = sim.settlements.create(str(home.name), home.center, camp, sim.calendar.tick)
 	var settlement: Dictionary = sim.settlements.entries[id]
 	for work in archetype.culture:
 		settlement.culture[work] = float(archetype.culture[work])
@@ -37,7 +36,7 @@ static func found(sim: RefCounted, archetype: Dictionary) -> void:
 static func found_realm(sim: RefCounted, archetype: Dictionary) -> void:
 	var home: Dictionary = sim.features.home
 	var camp: Vector3i = sim.nav.nearest_walkable(home.center, 4)
-	var id: int = sim.settlements.create(Text.label(str(home.name)), home.center, camp, sim.calendar.tick)
+	var id: int = sim.settlements.create(str(home.name), home.center, camp, sim.calendar.tick)
 	var chest: Vector3i = sim.nav.surface(camp.x + 2, camp.z)
 	if chest.x >= 0 and sim.voxels.get_block(chest) == 0:
 		sim.set_block(chest, Registry.id("storage_chest"), 0, "region")
@@ -46,7 +45,7 @@ static func found_realm(sim: RefCounted, archetype: Dictionary) -> void:
 		sim.set_block(heart, Registry.id("spirit_cutting"), 0, "region")
 		var shrine: Dictionary = sim.faith.get_shrine(int(sim.faith.by_cell.get(heart, -1)))
 		if not shrine.is_empty():
-			shrine.name = Text.label("shrine_root_heart")
+			shrine.name = "shrine_root_heart"
 	sim.settlements.entries[id]["realm"] = true
 
 

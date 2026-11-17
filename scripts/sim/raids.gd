@@ -6,7 +6,6 @@ extends RefCounted
 ## chronicle with its cause and its outcome.
 const Schools = preload("res://scripts/sim/schools.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
-const Text = preload("res://scripts/core/text.gd")
 const Mind = preload("res://scripts/agents/mind.gd")
 const Outlaws = preload("res://scripts/sim/outlaws.gd")
 
@@ -74,7 +73,7 @@ func daily(sim: RefCounted) -> void:
 		return
 	var band_id: int = next_band
 	next_band += 1
-	bands[band_id] = {"id": band_id, "name": Text.label(NAMES[(band_id - 1) % NAMES.size()]), "settlement_id": best, "members": [],
+	bands[band_id] = {"id": band_id, "name": NAMES[(band_id - 1) % NAMES.size()], "settlement_id": best, "members": [],
 		"loot": {}, "desecrated": false, "defenders": defenders(sim, best), "state": "watching", "start_tick": sim.calendar.tick + sim.calendar.ticks_per_day / 2,
 		"wealth": wealth(sim, best)}
 	# The warning: strangers are seen; believers there will pray about it.

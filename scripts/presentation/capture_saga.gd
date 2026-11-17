@@ -17,7 +17,7 @@ static func _history(main: Node3D) -> void:
 	var campaign: RefCounted = main.campaign
 	for entry in [["sect_founded", {"sect": "sect_name|sect_adj_patient|sect_noun_root"}], ["sect_master", {"name": "Wenna Elmstead"}],
 			["tree_grew", {"phase": "phase_spirit_root"}], ["raid_turned_back", {"band": "the Crow band"}]]:
-		sim.chronicle.add(sim.calendar.tick, sim.calendar.day(), str(entry[0]), "Tree Hollow", entry[1], "")
+		sim.chronicle.add(sim.calendar.tick, sim.calendar.day(), str(entry[0]), "place_tree_hollow", entry[1], "")
 		sim.calendar.tick += sim.calendar.ticks_per_day * 3
 	Ages.daily(campaign)
 	Deeds.daily(campaign)

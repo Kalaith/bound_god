@@ -10,6 +10,7 @@ const Text = preload("res://scripts/core/text.gd")
 const Sects = preload("res://scripts/sim/sects.gd")
 const Standing = preload("res://scripts/sim/standing.gd")
 const Travel = preload("res://scripts/sim/travel.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 var campaign: RefCounted
 var _body: RichTextLabel
@@ -92,7 +93,7 @@ static func text(campaign: RefCounted) -> Array[String]:
 			var people: int = Standing.present(sim, id)
 			if people == 0:
 				continue
-			lines.append(Text.format("lands_settlement", {"name": settlement.name, "people": people, "standing": Text.label("standing_" + str(settlement.get("standing", "camp")))}))
+			lines.append(Text.format("lands_settlement", {"name": Names.word(settlement.name), "people": people, "standing": Text.label("standing_" + str(settlement.get("standing", "camp")))}))
 			var sect: Dictionary = sim.sects.in_settlement(id) if sim.sects != null else {}
 			if not sect.is_empty():
 				var line: String = Text.format("lands_sect", {"sect": Sects.name_of(sect), "members": sect.members.size()})
@@ -103,7 +104,7 @@ static func text(campaign: RefCounted) -> Array[String]:
 		var shrines: Array[String] = []
 		for id in sim.faith.ids():
 			var shrine: Dictionary = sim.faith.shrines[id]
-			shrines.append(Text.format("lands_shrine", {"shrine": shrine.name, "state": Text.label("shrine_state_" + str(shrine.state))}))
+			shrines.append(Text.format("lands_shrine", {"shrine": Names.word(shrine.name), "state": Text.label("shrine_state_" + str(shrine.state))}))
 		if not shrines.is_empty():
 			lines.append(Text.format("lands_shrines", {"list": ", ".join(shrines)}))
 		var road: int = 0

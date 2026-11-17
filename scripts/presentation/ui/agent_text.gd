@@ -7,6 +7,7 @@ const Goals = preload("res://scripts/agents/goals.gd")
 const Plans = preload("res://scripts/agents/plans.gd")
 const Personality = preload("res://scripts/agents/personality.gd")
 const FunctionRules = preload("res://scripts/building/function_rules.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 
 static func name_of(sim: RefCounted, id: int) -> String:
@@ -29,7 +30,7 @@ static func goal(sim: RefCounted, value: Dictionary) -> String:
 		Goals.Kind.PROPOSE_PROJECT, Goals.Kind.STUDY:
 			args["function"] = Text.label("function_" + function_name(target)).to_lower()
 		Goals.Kind.MIGRATE:
-			args["place"] = sim.settlements.get_settlement(target).get("name", Text.label("somewhere"))
+			args["place"] = Names.word(str(sim.settlements.get_settlement(target).get("name", "somewhere")))
 	return Text.format("goal_" + Goals.NAMES[kind], args)
 
 

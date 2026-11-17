@@ -11,6 +11,7 @@ const FaithState = preload("res://scripts/agents/faith_state.gd")
 const RequestPlans = preload("res://scripts/agents/plan_library_quest.gd")
 const Text = preload("res://scripts/core/text.gd")
 const FaithPeople = preload("res://scripts/sim/faith_people.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 const KINDS: Array[String] = ["carry_name", "bring", "restore_shrine", "raise_shrine", "found_settlement"]
 const Kind = Goals.Kind
@@ -76,9 +77,9 @@ func post(sim: RefCounted, command: Dictionary) -> Dictionary:
 func _describe(sim: RefCounted, request: Dictionary) -> String:
 	match str(request.kind):
 		"carry_name", "raise_shrine":
-			return Text.format("request_" + str(request.kind), {"place": sim.settlements.get_settlement(int(request.target)).get("name", "")})
+			return Text.format("request_" + str(request.kind), {"place": Names.word(str(sim.settlements.get_settlement(int(request.target)).get("name", "")))})
 		"restore_shrine":
-			return Text.format("request_restore_shrine", {"shrine": sim.faith.shrine_name(sim, int(request.target))})
+			return Text.format("request_restore_shrine", {"shrine": Names.word(sim.faith.shrine_name(sim, int(request.target)))})
 		"found_settlement":
 			return Text.format("request_found_settlement", {"place": Text.label(sim.features.grounds[int(request.target)].name)})
 	return Text.format("request_bring", {"amount": request.amount, "resource": Text.label("resource_" + str(request.resource)).to_lower()})

@@ -6,6 +6,7 @@ signal closed
 signal command(value: Dictionary)
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Text = preload("res://scripts/core/text.gd")
+const Names = preload("res://scripts/core/names.gd")
 
 const BOON: float = 10.0
 
@@ -85,13 +86,13 @@ func _process(_delta: float) -> void:
 	var here: int = int(sim.faith.current(sim).get("settlement_id", -1))
 	for id in _known("settlement"):
 		if id != here:
-			var name: String = sim.settlements.get_settlement(id).name
+			var name: String = Names.word(sim.settlements.get_settlement(id).name)
 			_offer(Text.format("request_offer_carry", {"place": name}), {"kind": "carry_name", "target": id})
 			if not sim.faith.settlement_has_shrine(sim, id):
 				_offer(Text.format("request_offer_raise", {"place": name}), {"kind": "raise_shrine", "target": id})
 	for id in sim.faith.ids():
 		if sim.faith.shrines[id].state == "fallen":
-			_offer(Text.format("request_offer_restore", {"shrine": sim.faith.shrines[id].name}), {"kind": "restore_shrine", "target": id})
+			_offer(Text.format("request_offer_restore", {"shrine": Names.word(sim.faith.shrines[id].name)}), {"kind": "restore_shrine", "target": id})
 	var grounds: Array = []
 	for index in _known("ground"):
 		if sim.settlements.on_ground(index) < 0:
