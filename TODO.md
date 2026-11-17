@@ -78,8 +78,6 @@ looked at or played.
   column cheaply or keep the estimate and make it agree with the weather a
   save reloads into.
 
-## 5. Docs
-
 ## Rules that still hold
 
 - Runtime errors inside the simulation do not fail `sim_checks`: grep every
