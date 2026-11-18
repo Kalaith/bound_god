@@ -85,25 +85,29 @@ static func kitchens(sim: RefCounted, id: int) -> Array:
 
 
 ## Fields with work in them, by structure id: {id, ripe, tend, sow}, each a
-## few crop cells in a stable order. Sowing is listed only while a crop sown
+## few crop cells in a stable order (more crops to weed on a larger field),
+## and `tending`: how many crops in all want weeding. Sowing is listed only while a crop sown
 ## now would ripen before winter.
 static func fields(sim: RefCounted, id: int) -> Array:
 	var result: Array = []
 	var most: int = Balance.integer("farming.board_cells")
+	var share: float = Balance.number("farming.tend_board_share")
 	var sowing: bool = Crops.can_sow(sim, Crops.staple())
 	for entry in sim.settlements.structures_in(sim, id):
 		if not entry.functions.has("field"):
 			continue
 		var cells: Array = entry.components.get("farmland", []).duplicate()
 		cells.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return [a.y, a.z, a.x] < [b.y, b.z, b.x])
-		var work: Dictionary = {"id": int(entry.id), "ripe": [], "tend": [], "sow": [], "size": cells.size()}
+		var work: Dictionary = {"id": int(entry.id), "ripe": [], "tend": [], "sow": [], "size": cells.size(), "tending": 0}
+		var most_tend: int = maxi(most, ceili(cells.size() * share))
 		for ground in cells:
 			var cell: Vector3i = ground + Vector3i.UP
 			if sim.crops.is_ripe(sim, cell):
 				if work.ripe.size() < most:
 					work.ripe.append(cell)
 			elif sim.crops.needs_tending(sim, cell):
-				if work.tend.size() < most:
+				work.tending += 1
+				if work.tend.size() < most_tend:
 					work.tend.append(cell)
 			elif sowing and work.sow.size() < most and Crops.open_plot(sim, cell):
 				work.sow.append(cell)

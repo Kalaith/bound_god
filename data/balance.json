@@ -75,7 +75,7 @@
 	},
 	"farming": {
 		"weed_days": 3, "reap_margin_days": 3, "tend_after_days": 2, "weedy_yield": 0.5, "sow_ticks": 6, "reap_ticks": 8, "tend_ticks": 10,
-		"field_pull": 0.7, "ripe_pull": 0.15, "sow_pull": 0.06, "tend_pull": 0.06, "pull_most": 1.3, "board_cells": 6, "winter_food_days": 20.0, "people_per_field": 10, "granary_grain": 20
+		"field_pull": 0.7, "ripe_pull": 0.15, "sow_pull": 0.06, "tend_pull": 0.06, "pull_most": 1.3, "tend_most": 1.2, "board_cells": 6, "tend_board_share": 0.25, "winter_food_days": 20.0, "people_per_field": 10, "granary_grain": 20
 	},
 	"population": {
 		"travellers": 2, "miners": 5, "cap": 50, "birth_cap": 60, "migrant_roll_days": 3, "migrant_threshold": 0.35,

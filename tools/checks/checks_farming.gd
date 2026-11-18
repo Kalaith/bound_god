@@ -16,6 +16,7 @@ const DeliberationFood = preload("res://scripts/agents/deliberation_food.gd")
 const Goals = preload("res://scripts/agents/goals.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const ExecuteFaith = preload("res://scripts/sim/execute_faith.gd")
+const JobBoard = preload("res://scripts/sim/job_board.gd")
 
 
 func _flat() -> RefCounted:
@@ -198,4 +199,47 @@ func check_fear_of_winter_drives_fields_and_granaries():
 	sim.calendar.tick = 2 * sim.calendar.ticks_per_day
 	if not DeliberationFood.wants(sim, 1, 6, {"field": 1}).filter(func(w: Array) -> bool: return w[0] == "granary").is_empty():
 		return "a granary is wanted in spring with nothing to keep"
+	return ""
+
+
+## Weeds on a large field call louder: the board counts every crop wanting
+## weeding and lists more of them, and a farmer goes to the field with most
+## to do, not the first one listed.
+func check_the_weediest_field_is_tended_first():
+	var sim: RefCounted = _flat()
+	sim.weather.last_wet_day = 1 << 20
+	_raise(sim, "field_plot", Vector3i(4, 0, 4))
+	_raise(sim, "field_plot", Vector3i(4, 0, -12))
+	var fields: Array = sim.structures.built().filter(func(e: Dictionary) -> bool: return e.functions.has("field"))
+	if fields.size() < 2:
+		return "two fields did not stand (%d)" % fields.size()
+	fields.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.id) < int(b.id))
+	var crop: Dictionary = Crops.staple()
+	for entry in fields:
+		for ground in entry.components.get("farmland", []):
+			if Crops.open_plot(sim, ground + Vector3i.UP):
+				sim.crops.sow(sim, ground + Vector3i.UP, crop, "test")
+	# The first field has a little to weed, the second is overgrown.
+	var first: Array = fields[0].components.farmland
+	sim.crops.plots[first[0] + Vector3i.UP].weedy = true
+	var overgrown: int = 0
+	for ground in fields[1].components.farmland:
+		sim.crops.plots[ground + Vector3i.UP].weedy = true
+		overgrown += 1
+	var board: Array = JobBoard.fields(sim, 1)
+	var second: Dictionary = {}
+	for work in board:
+		if int(work.id) == int(fields[1].id):
+			second = work
+	if second.is_empty() or int(second.tending) != overgrown:
+		return "the board does not count every weedy crop (%s of %d)" % [str(second.get("tending", -1)), overgrown]
+	if second.tend.size() <= Balance.integer("farming.board_cells") and overgrown > Balance.integer("farming.board_cells") * 4:
+		return "a large field lists no more crops to weed than a small one"
+	var pushed: Array = []
+	var agent: RefCounted = sim.agents[0]
+	DeliberationFood.add(sim, agent, {"fields": board}, {"farm": 1.0}, 1.0, 1.0, 1.0,
+		func(goal: Dictionary, factor: float, reason: String) -> void: pushed.append([goal, factor, reason]))
+	var farms: Array = pushed.filter(func(p: Array) -> bool: return int(p[0].kind) == Goals.Kind.FARM)
+	if farms.size() != 1 or int(farms[0][0].target) != int(fields[1].id):
+		return "the farmer did not choose the overgrown field: %s" % str(farms)
 	return ""

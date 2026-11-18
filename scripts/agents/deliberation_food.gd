@@ -27,14 +27,24 @@ static func has_seed_means(sim: RefCounted, agent: RefCounted) -> bool:
 static func add(sim: RefCounted, agent: RefCounted, board: Dictionary, culture: Dictionary, aptitude: float, cook_aptitude: float, hungry: float, push: Callable) -> void:
 	_cook(sim, agent, board, culture, cook_aptitude, push)
 	var seed: bool = has_seed_means(sim, agent)
+	# The field with most to do, not the first listed: with several fields
+	# the later ones went untended.
+	var best: Dictionary = {}
+	var best_pull: float = 0.0
 	for field in board.get("fields", []):
 		var sow: int = field.sow.size() if seed else 0
 		if field.ripe.is_empty() and field.tend.is_empty() and sow == 0:
 			continue
 		var pull: float = Balance.number("farming.field_pull") + field.ripe.size() * Balance.number("farming.ripe_pull") \
-			+ sow * Balance.number("farming.sow_pull") + field.tend.size() * Balance.number("farming.tend_pull")
-		push.call(Goals.make(Kind.FARM, int(field.id)), float(culture.farm) * aptitude * minf(pull, Balance.number("farming.pull_most")) * hungry, "reason_farm")
-		return
+			+ sow * Balance.number("farming.sow_pull")
+		# Weeds on a large field call louder: every crop wanting it counts.
+		var weeds: float = minf(int(field.get("tending", field.tend.size())) * Balance.number("farming.tend_pull"), Balance.number("farming.tend_most"))
+		pull = minf(pull, Balance.number("farming.pull_most")) + weeds
+		if pull > best_pull:
+			best = field
+			best_pull = pull
+	if not best.is_empty():
+		push.call(Goals.make(Kind.FARM, int(best.id)), float(culture.farm) * aptitude * best_pull * hungry, "reason_farm")
 
 
 ## Food buildings a settlement lacks, as [function, reason, weight] for

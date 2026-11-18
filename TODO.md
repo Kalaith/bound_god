@@ -42,14 +42,13 @@ looked at or played.
 - [ ] **Three homeless at the largest radius.** Tree Hollow at radius 40
   finds no site for its last homeless. Let the site finder fall back to a
   smaller design or a second storey, or let them join another settlement.
-- [ ] **Weeds outpace weeding** on large fields (37 weedy crops in a day,
-  halving yields). Scale the weeding want with field size.
 - [ ] **Mental breaks run high** in large settlements (over 100 in 45 days,
   mostly hunger and insults). Find the dominant cause with a probe and tune
   it in `data/`, keeping breaks visible but rare.
 - [ ] **A pinned person in a frozen region does not wake the god**, and the
   chronicle screen shows only the current region. Fix both in the campaign
   layer with a check each.
+
 ## 3. Performance
 
 - [ ] **Building-site search hitches** for about 160 ms in one tick. Spread
@@ -85,8 +84,9 @@ resize. Windows between 1280x720 and 1920x1080 get one layout unit per
 pixel. Larger screens are scaled up so the layout stays at least 1920x1080
 (4K doubles), and smaller ones are shrunk to a 1280x720 layout. The Interface
 size setting (`content_scale_factor`) still multiplies on top. Use the
-toolkit's copy once it is lifted (see `godot_toolkit/TODO.md`); until then,
-copy spiritwright's file.
+toolkit's `res://addons/hatchery/settings/screen_fit.gd` (it also handles
+high-DPI screens and takes the smallest layout as an argument) rather than
+copying spiritwright's file.
 
 - [ ] Already a 1920x1080 viewport with `expand`, but nothing sets
   `content_scale_size`, so the default 1600x900 window (and any laptop
