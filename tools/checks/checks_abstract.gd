@@ -64,7 +64,12 @@ func check_a_year_passes_abstractly():
 	var model: RefCounted = AbstractWorld.begin(sim)
 	var hours: int = sim.calendar.days_per_season * 4 * 24
 	var started: int = Time.get_ticks_usec()
-	model.run_hours(sim, hours)
+	# What would wake the god (a sect founded) does not end the year here.
+	var left: int = hours
+	while left > 0:
+		var from: int = sim.calendar.tick
+		model.run_hours(sim, left)
+		left -= maxi((sim.calendar.tick - from) / sim.calendar.ticks_per_hour(), 1)
 	var elapsed: float = (Time.get_ticks_usec() - started) / 1000.0
 	var begun: int = Time.get_ticks_usec()
 	model.finish(sim)
@@ -84,7 +89,10 @@ func check_a_year_passes_abstractly():
 		for resource in sim.settlements.chests[cell]:
 			if int(sim.settlements.chests[cell][resource]) < 0:
 				return "negative stock in a chest"
-	if per_hour > 1.0:
+	# A full year (it used to end at the first event that wakes the god, so it
+	# measured ten days): 2.2 to 2.8 ms an hour a settlement on the dev PC
+	# (2026-11-18). The key test's minute for fifty years is the real budget.
+	if per_hour > 3.5:
 		return "an abstract hour costs %.3f ms a settlement" % per_hour
 	if harvests == 0:
 		return "the field was never reaped"

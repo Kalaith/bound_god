@@ -51,8 +51,6 @@ looked at or played.
 
 ## 3. Performance
 
-- [ ] **Building-site search hitches** for about 160 ms in one tick. Spread
-  the search across ticks or cache candidate sites per settlement.
 - [ ] **Sim cost is 14.8 ms a tick at 60 people** (4 ms budget; 10x runs at
   a third of its speed). Profile with `tools/profile_sim.gd` and take the
   execute spikes first.

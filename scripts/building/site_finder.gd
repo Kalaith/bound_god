@@ -28,21 +28,52 @@ static func _spiral(radius: int) -> Array:
 ## nearest rings hold the best of them; used where time matters more).
 ## `most_spots` > 0 caps how many spots on the spiral are looked at.
 static func find(sim: RefCounted, template: RefCounted, settlement: Dictionary, enough: int = 0, most_spots: int = 0) -> Dictionary:
+	var search: Dictionary = begin(enough, most_spots)
+	var context: Dictionary = _context(sim, template)
+	advance(sim, template, settlement, search, 1 << 30, context)
+	return finish(sim, template, settlement, search)
+
+
+## A search spread over ticks (a whole spiral in one tick hitched the frame):
+## `begin`, then `advance` each tick with a budget of spots until it returns
+## true, then `finish`. The state is plain data (it rides in a step's result
+## and saves with it) and ends where `find` would.
+static func begin(enough: int = 0, most_spots: int = 0) -> Dictionary:
+	return {"next": 0, "candidates": [], "enough": enough, "most_spots": most_spots}
+
+
+## Looks at up to `budget` more spots; true once the search is over.
+## `context` may be passed when the caller already gathered it.
+static func advance(sim: RefCounted, template: RefCounted, settlement: Dictionary, search: Dictionary, budget: int, context: Dictionary = {}) -> bool:
 	var center: Vector3i = settlement.center
 	var radius: int = mini(Balance.integer("construction.site_search_radius"), int(settlement.radius))
-	var context: Dictionary = _context(sim, template)
-	var candidates: Array = []
+	var spiral: Array = _spiral(radius)
+	if context.is_empty():
+		context = _context(sim, template)
+	var enough: int = int(search.enough)
+	var most_spots: int = int(search.most_spots)
 	var looked: int = 0
-	for offset in _spiral(radius):
-		if enough > 0 and candidates.size() >= enough:
-			break
+	while int(search.next) < spiral.size():
+		if enough > 0 and search.candidates.size() >= enough:
+			return true
+		if most_spots > 0 and int(search.next) >= most_spots:
+			return true
+		if looked >= budget:
+			return false
+		var offset: Vector2i = spiral[int(search.next)]
+		search.next = int(search.next) + 1
 		looked += 1
-		if most_spots > 0 and looked > most_spots:
-			break
 		for rotation in range(4):
 			var scored: Dictionary = _score(sim, template, Vector2i(center.x, center.z) + offset, rotation, settlement, context)
 			if not scored.is_empty():
-				candidates.append(scored)
+				search.candidates.append(scored)
+	return true
+
+
+## The best of what the search found that reaches the stores, with its
+## building order, or {}.
+static func finish(sim: RefCounted, template: RefCounted, settlement: Dictionary, search: Dictionary) -> Dictionary:
+	var candidates: Array = search.candidates
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a.score != b.score:
 			return a.score < b.score

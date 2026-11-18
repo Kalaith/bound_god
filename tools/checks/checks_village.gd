@@ -22,6 +22,8 @@ const Daily = preload("res://scripts/sim/daily.gd")
 const JobBoard = preload("res://scripts/sim/job_board.gd")
 const Perception = preload("res://scripts/sim/perception.gd")
 const EffectsApply = preload("res://scripts/sim/effects_apply.gd")
+const SiteFinder = preload("res://scripts/building/site_finder.gd")
+const Balance = preload("res://addons/hatchery/core/balance.gd")
 
 const Need = Personality.Need
 
@@ -322,4 +324,39 @@ func check_common_buildings_are_kept_while_people_live_there():
 		sim.settlement_life._decay(sim)
 	if not sim.settlement_life.missing_blocks(sim, int(hall.id)).is_empty():
 		return "a hall in a lived-in settlement fell into decay"
+	return ""
+
+
+## Pacing the ground for a site is spread over ticks (a whole spiral in one
+## tick hitched the frame): a few dozen spots a tick, and it ends on the
+## same site a search in one go finds.
+func check_a_site_search_spread_over_ticks_finds_the_same_site():
+	var sim: RefCounted = Sim.create(11)
+	var settlement: Dictionary = sim.settlements.entries[1]
+	settlement.radius = 40.0
+	var design: RefCounted = Template.from_starter(Data.starter("timber_cottage"))
+	var started: int = Time.get_ticks_usec()
+	var whole: Dictionary = SiteFinder.find(sim, design, settlement)
+	var whole_ms: float = (Time.get_ticks_usec() - started) / 1000.0
+	if whole.is_empty():
+		return "no site for a cottage at Tree Hollow"
+	var search: Dictionary = SiteFinder.begin()
+	var budget: int = Balance.integer("construction.site_spots_per_tick")
+	var ticks: int = 0
+	var worst_ms: float = 0.0
+	while true:
+		ticks += 1
+		started = Time.get_ticks_usec()
+		var done: bool = SiteFinder.advance(sim, design, settlement, search, budget)
+		worst_ms = maxf(worst_ms, (Time.get_ticks_usec() - started) / 1000.0)
+		if done:
+			break
+		if ticks > 1000:
+			return "the search never ended"
+	var spread: Dictionary = SiteFinder.finish(sim, design, settlement, search)
+	if spread.is_empty() or spread.origin != whole.origin or int(spread.rotation) != int(whole.rotation):
+		return "the spread search chose %s, the whole one %s" % [str(spread.get("origin")), str(whole.origin)]
+	if ticks < 2:
+		return "the search was not spread (%d tick)" % ticks
+	print("      one go %.1f ms; spread over %d ticks, worst %.1f ms" % [whole_ms, ticks, worst_ms])
 	return ""

@@ -65,18 +65,35 @@ static func _mark_site(sim: RefCounted, agent: RefCounted, step: Dictionary, ste
 		var memo: String = "%d:%s" % [agent.settlement_id, design.id]
 		if int(sim.settlement_life.no_site_until.get(memo, -1)) > sim.calendar.tick:
 			return Fail.NO_SITE
-		var choice: Dictionary = SiteFinder.find(sim, design, settlement)
-		if choice.is_empty():
-			# Nowhere fits today; the settlement will not search again until tomorrow.
-			sim.settlement_life.no_site_until[memo] = sim.calendar.tick + sim.calendar.ticks_per_day
-			return Fail.NO_SITE
-		agent.activity = "building"
-		sim.effects.action("mark_site", agent.id, {"template_id": design.id, "origin": choice.origin, "rotation": choice.rotation,
-			"order": choice.order, "purpose": step.purpose})
-		return Plans.RUNNING
+		# Pacing the ground for a site takes a few ticks (SiteFinder.advance).
+		agent.step_result = {"search": SiteFinder.begin(), "design": design.id}
+	if agent.step_result.has("search"):
+		return _search_site(sim, agent, step)
 	if not agent.step_result.has("site"):
 		return Plans.RUNNING
 	return Plans.DONE if int(agent.step_result.site) > 0 else Fail.OCCUPIED
+
+
+## One tick's share of the search for a site for a design; marks the site
+## once the search is over.
+static func _search_site(sim: RefCounted, agent: RefCounted, step: Dictionary) -> int:
+	var design: RefCounted = sim.template(str(agent.step_result.design))
+	var settlement: Dictionary = sim.settlements.get_settlement(agent.settlement_id)
+	if design == null or settlement.is_empty():
+		return Fail.NO_SITE
+	agent.activity = "building"
+	var search: Dictionary = agent.step_result.search
+	if not SiteFinder.advance(sim, design, settlement, search, Balance.integer("construction.site_spots_per_tick")):
+		return Plans.RUNNING
+	agent.step_result.erase("search")
+	var choice: Dictionary = SiteFinder.finish(sim, design, settlement, search)
+	if choice.is_empty():
+		# Nowhere fits today; the settlement will not search again until tomorrow.
+		sim.settlement_life.no_site_until["%d:%s" % [agent.settlement_id, design.id]] = sim.calendar.tick + sim.calendar.ticks_per_day
+		return Fail.NO_SITE
+	sim.effects.action("mark_site", agent.id, {"template_id": design.id, "origin": choice.origin, "rotation": choice.rotation,
+		"order": choice.order, "purpose": step.purpose})
+	return Plans.RUNNING
 
 
 static func _deliver(sim: RefCounted, agent: RefCounted, step: Dictionary, step_ticks: int) -> int:
