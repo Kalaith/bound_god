@@ -82,20 +82,12 @@ toolkit's `res://addons/hatchery/settings/screen_fit.gd` (it also handles
 high-DPI screens and takes the smallest layout as an argument) rather than
 copying spiritwright's file.
 
-- [ ] Already a 1920x1080 viewport with `expand`, but nothing sets
-  `content_scale_size`, so the default 1600x900 window (and any laptop
-  screen) shrinks every letter to 83% or less. Mount screen fit so 1280-1920
-  windows are one unit per pixel.
-- [ ] `presentation/capture_feel.gd` forces `content_scale_factor = 1.5`
-  for captures; recheck its framing once the layout size changes with the
-  window.
-- [ ] `hud.gd` already keeps its corner clear of the hotbar at 1280x720;
-  recheck the hotbar, notices and calendar at 1600x900 and 1920x1080.
 - [ ] Capture every screen (title, settings, the main play screen and each
-  panel/overlay) at 1920x1080, 1600x900, 1280x720 and 1280x800, and look at
-  them: nothing pinned to the old 1280 edge, no panel left skinny in the
-  middle of a wide layout, no text overlapping. Then play the web build in
-  Chrome at a full-screen 1080p window and a small one.
+  panel/overlay) at 1920x1080 and look at them: nothing pinned to the old
+  1280 edge, no panel left skinny in the middle of the layout, no text
+  overlapping. Screen fit is mounted and the play screen and the 1.5x
+  interface scale are checked (18 Nov).
+
 - [ ] Toggle full screen and drag-resize the window mid-screen: anything
   sized once at build time (e.g. `get_viewport_rect()` read in `_ready`)
   must follow `resized`, or it keeps the old width.

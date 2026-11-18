@@ -35,6 +35,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_atlas = load("res://assets/blocks_atlas.png")
 	var top_left := Style.panel(0.72)
+	top_left.name = "StatusPanel"
 	top_left.position = Vector2(20, 18)
 	add_child(top_left)
 	var left_box := VBoxContainer.new()
@@ -108,7 +109,14 @@ func _ready() -> void:
 	_hint.add_theme_color_override("font_outline_color", Color(Style.INK, 0.7))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	add_child(_hint)
+	# Bottom-anchored: a hint wrapped to more lines grows upward, on screen.
+	_hint.anchor_top = 1.0
+	_hint.anchor_bottom = 1.0
+	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	resized.connect(_layout)
+	# The corner panels change size with their text; keep them apart.
+	top_left.resized.connect(_layout)
+	top_center.resized.connect(_layout)
 	_layout()
 
 
@@ -123,12 +131,22 @@ func _layout() -> void:
 	_selected_name.size = Vector2(600, 30)
 	_message.position = Vector2(view.x * 0.5 - 500, view.y - 182)
 	_message.size = Vector2(1000, 32)
-	# Bottom-left, clear of the centred hotbar even at 1280x720.
-	_hint.position = Vector2(20, view.y - 66)
-	_hint.size = Vector2(minf(520.0, (view.x - 9 * 82) * 0.5 - 40.0), 48)
+	# Bottom-left, clear of the centred hotbar even at 1280x720; it grows up.
+	_hint.offset_left = 20.0
+	_hint.offset_right = 20.0 + minf(520.0, (view.x - 9 * 82) * 0.5 - 40.0)
+	_hint.offset_bottom = -14.0
+	_hint.offset_top = -14.0
+	# The shrine line is centred unless the status panel reaches it (a
+	# narrow window); then it takes the top-right corner, prayers below it.
+	var status: Control = get_node("StatusPanel")
 	var shrine_panel: Control = get_node("ShrinePanel")
-	shrine_panel.position = Vector2(view.x * 0.5 - shrine_panel.size.x * 0.5, 18)
-	_prayers.position = Vector2(view.x - 520, 18)
+	var x: float = view.x * 0.5 - shrine_panel.size.x * 0.5
+	var prayers_y: float = 18.0
+	if x < status.position.x + status.size.x + 16.0:
+		x = view.x - shrine_panel.size.x - 20.0
+		prayers_y = 18.0 + shrine_panel.size.y + 10.0
+	shrine_panel.position = Vector2(x, 18)
+	_prayers.position = Vector2(view.x - 520, prayers_y)
 	_prayers.size = Vector2(500, 0)
 
 

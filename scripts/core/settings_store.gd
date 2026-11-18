@@ -8,6 +8,7 @@ const PadBindings = preload("res://addons/hatchery/input/pad_bindings.gd")
 const Levels = preload("res://addons/hatchery/audio/levels.gd")
 const Display = preload("res://addons/hatchery/settings/display.gd")
 const Quality = preload("res://scripts/presentation/quality.gd")
+const ScreenFit = preload("res://addons/hatchery/settings/screen_fit.gd")
 
 ## A saved `values` dictionary missing a newer key defaults it in on load, so a
 ## single added setting cannot invalidate every existing preferences file.
@@ -73,6 +74,9 @@ func apply_all(_tree: SceneTree) -> void:
 	StyleScript.reduce_motion = bool(values.reduce_motion)
 	Display.set_ui_scale(_tree, ui_scale())
 	if _tree != null:
+		# The layout follows the window: one unit a pixel from 1280x720 to
+		# 1920x1080, scaled past that (a fresh watch replaces the old one).
+		ScreenFit.watch(_tree.root)
 		Quality.apply(str(values.quality), _tree.root)
 	Levels.apply_buses(values, BUSES)
 
