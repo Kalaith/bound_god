@@ -108,7 +108,7 @@ static func _maybe_trial(sim: RefCounted, agent: RefCounted) -> int:
 		return -1
 	if not Guests.may_face(agent):
 		return -1
-	if sim.god.followed.has(agent.id) and not sim.god.protect.has(agent.id):
+	if sim.god.followed.has(agent.id) and not sim.god.protect.has(agent.id) and not sim.god_away:
 		return agent.id
 	# Abroad, they may set out for the tree's sanctuary instead (M22).
 	if Guests.would_seek(sim, agent):

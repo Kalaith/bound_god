@@ -123,6 +123,10 @@ var lanterns: Dictionary = {}
 ## True while the god meditates (the abstract model runs): prayers then
 ## bring half the Favour, so skipping years is never free.
 var meditating: bool = false
+## True while this region is stepped frozen with the god in another (set by
+## campaign.gd around each step): a pinned person here then faces Heaven
+## unwatched instead of waiting for the god, and what follows wakes it.
+var god_away: bool = false
 ## Template id -> Template, built on demand from offered copies or starters.
 var _templates: Dictionary = {}
 var _sites_version: int = -1

@@ -28,8 +28,12 @@ static func text(sim: RefCounted, from_tick: int, before: int, wake: Dictionary)
 	var years: float = float(days) / float(sim.calendar.days_per_season * 4)
 	lines.append(Text.format("med_span", {"years": "%.1f" % years, "days": days}))
 	if not wake.is_empty():
-		var who: String = sim.agents[int(wake.agent)].full_name() if int(wake.get("agent", -1)) >= 0 else ""
-		lines.append("[color=#%s]%s[/color]" % [Style.WARN.to_html(false), Text.format("med_woke_" + str(wake.kind), {"name": who})])
+		var who: String = str(wake.name) if wake.has("name") else (sim.agents[int(wake.agent)].full_name() if int(wake.get("agent", -1)) >= 0 else "")
+		var line: String = Text.format("med_woke_" + str(wake.kind), {"name": who})
+		# A pinned person in another region (campaign.gd).
+		if wake.has("region_name"):
+			line += " " + Text.format("med_woke_region", {"region": Text.label(str(wake.region_name))})
+		lines.append("[color=#%s]%s[/color]" % [Style.WARN.to_html(false), line])
 	lines.append("")
 	_pinned(sim, entries, lines)
 	_sect(sim, entries, lines)

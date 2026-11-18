@@ -25,6 +25,9 @@ var regions: Array = []
 var active: int = 0
 ## region id -> AbstractWorld model, for every frozen region.
 var models: Dictionary = {}
+## Why a frozen region would wake the god (a pinned person there), or {};
+## taken and cleared by whoever drives time (sim_driver.gd).
+var wake: Dictionary = {}
 ## People on the road between regions (sim/travel.gd), oldest first.
 var travellers: Array = []
 ## Relations between sects across the regions.
@@ -103,8 +106,9 @@ func thaw(id: int) -> void:
 
 
 ## Brings every frozen region up to the active region's hour (call after
-## the active region steps). Wakes are the active region's affair; a frozen
-## region's are ignored.
+## the active region steps). A frozen region wakes the god only for its own
+## pinned people (`wake`, with the region; the sim driver takes it); its
+## other wakes are ignored.
 func sync() -> void:
 	_catch_up()
 	Travel.drain(self)
@@ -130,9 +134,14 @@ func _catch_up() -> void:
 		var sim: RefCounted = region.sim
 		var model: RefCounted = models[id]
 		var per_step: int = sim.calendar.ticks_per_hour() * model.step
+		sim.god_away = true
 		while sim.calendar.tick + per_step <= now:
 			sim.meditating = active_sim().meditating
-			model.step_hour(sim)
+			var reason: Dictionary = model.step_hour(sim)
+			var who: int = int(reason.get("agent", -1))
+			if wake.is_empty() and who >= 0 and who < sim.agents.size():
+				wake = {"kind": str(reason.kind), "agent": who, "region": id, "region_name": str(region.name), "name": sim.agents[who].full_name()}
+		sim.god_away = false
 
 
 ## Runs the active region `count` ticks, the others in step (headless).

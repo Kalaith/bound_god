@@ -45,10 +45,6 @@ looked at or played.
 - [ ] **Mental breaks run high** in large settlements (over 100 in 45 days,
   mostly hunger and insults). Find the dominant cause with a probe and tune
   it in `data/`, keeping breaks visible but rare.
-- [ ] **A pinned person in a frozen region does not wake the god**, and the
-  chronicle screen shows only the current region. Fix both in the campaign
-  layer with a check each.
-
 ## 3. Performance
 
 - [ ] **Sim cost is 14.8 ms a tick at 60 people** (4 ms budget; 10x runs at

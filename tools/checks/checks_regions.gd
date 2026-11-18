@@ -9,6 +9,8 @@ const Sects = preload("res://scripts/sim/sects.gd")
 const FaithPeople = preload("res://scripts/sim/faith_people.gd")
 const Regions = preload("res://scripts/sim/regions.gd")
 const Miracles = preload("res://scripts/sim/miracles.gd")
+const CultivationState = preload("res://scripts/agents/cultivation_state.gd")
+const ChronicleView = preload("res://scripts/presentation/ui/chronicle_view.gd")
 
 ## One campaign shared by the checks that only read it (three worlds take
 ## seconds to make); checks that change it make their own.
@@ -146,4 +148,60 @@ func check_a_campaign_saves_and_loads():
 	if restored.state_hash() != campaign.state_hash():
 		return "the restored campaign does not continue identically"
 	# A valley saved before regions gaining its neighbours: checks_release.gd.
+	return ""
+
+
+## A pinned person in a frozen region faces Heaven unwatched (the god is
+## not there to see it), and what comes of it wakes the god where it is.
+func check_a_pinned_person_far_off_wakes_the_god():
+	var campaign: RefCounted = Campaign.create(11, {"neighbours": 1})
+	var far: RefCounted = campaign.sim_of(1)
+	var pinned: RefCounted = null
+	for agent in far.agents:
+		if agent.is_present() and not agent.cultivation.is_empty() and int(agent.cultivation.realm) >= 1 and CultivationState.has_next(agent.cultivation):
+			pinned = agent
+			break
+	if pinned == null:
+		return "nobody in %s walks the Way" % campaign.regions[1].name
+	pinned.cultivation.progress = CultivationState.needed(pinned.cultivation)
+	# At the peak since the world began, and brave: about to face Heaven.
+	pinned.cultivation.peak_tick = 0
+	pinned.personality.bravery = 1.0
+	far.god.followed.append(pinned.id)
+	var home: RefCounted = campaign.active_sim()
+	for _hour in range(home.calendar.ticks_per_day * 6 / home.calendar.ticks_per_hour()):
+		campaign.run_ticks(home.calendar.ticks_per_hour())
+		if not campaign.wake.is_empty():
+			break
+	if campaign.wake.is_empty():
+		return "%s's trial far off did not wake the god (peak %d, progress %.0f of %.0f)" % [pinned.full_name(),
+			int(pinned.cultivation.peak_tick), float(pinned.cultivation.progress), CultivationState.needed(pinned.cultivation)]
+	if int(campaign.wake.region) != 1 or int(campaign.wake.agent) != pinned.id or str(campaign.wake.name) != pinned.full_name():
+		return "the god woke for %s" % str(campaign.wake)
+	if not str(campaign.wake.kind).begins_with("trial_") and str(campaign.wake.kind) not in ["death", "realm_reached"]:
+		return "the god woke for %s, not for the trial's outcome" % str(campaign.wake.kind)
+	return ""
+
+
+## The chronicle reads every region: entries merged by tick, each with its
+## region, and the filter offers each region and its settlements.
+func check_the_chronicle_shows_every_region():
+	var campaign: RefCounted = _campaign()
+	var home: RefCounted = campaign.active_sim()
+	var far: RefCounted = campaign.sim_of(1)
+	far.chronicle.add(home.calendar.tick, home.calendar.day(), "death", str(far.settlements.entries[1].name), {"name": "Far Off"}, "cause_old_age")
+	var all: Array = ChronicleView.entries(campaign, home)
+	if not all.any(func(item: Array) -> bool: return int(item[1]) == 1 and str(item[2].args.get("name", "")) == "Far Off"):
+		return "an entry of %s is missing from the chronicle" % campaign.regions[1].name
+	for i in range(1, all.size()):
+		if int(all[i][0]) < int(all[i - 1][0]):
+			return "the chronicle is out of order"
+	if ChronicleView.entries(campaign, home, 1).any(func(item: Array) -> bool: return int(item[1]) != 1):
+		return "another region's entry shows under %s" % campaign.regions[1].name
+	var places: Array = ChronicleView.places(campaign, home)
+	var heads: Array = places.filter(func(p: Array) -> bool: return int(p[1]) >= 0 and str(p[2]).is_empty())
+	if heads.size() != campaign.regions.size():
+		return "the filter offers %d regions of %d" % [heads.size(), campaign.regions.size()]
+	if not places.any(func(p: Array) -> bool: return int(p[1]) == 1 and str(p[2]) == str(far.settlements.entries[1].name)):
+		return "the filter does not offer %s's settlements" % campaign.regions[1].name
 	return ""

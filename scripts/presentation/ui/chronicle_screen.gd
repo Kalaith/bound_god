@@ -1,6 +1,7 @@
 extends Control
-## The chronicle: the valley's history with causes, newest first, filtered
-## by place. Only what someone could have told the god appears.
+## The chronicle: the history of every region with causes, newest first,
+## filtered by region or place (chronicle_view.gd). Only what someone could
+## have told the god appears.
 signal closed
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Text = preload("res://scripts/core/text.gd")
@@ -8,6 +9,7 @@ const ChronicleText = preload("res://scripts/presentation/ui/chronicle_text.gd")
 const ChronicleExport = preload("res://scripts/presentation/ui/chronicle_export.gd")
 const SagaText = preload("res://scripts/presentation/ui/saga_text.gd")
 const Names = preload("res://scripts/core/names.gd")
+const ChronicleView = preload("res://scripts/presentation/ui/chronicle_view.gd")
 
 var sim: RefCounted
 ## The campaign: its ages head the chronicle, and it is what is exported (M23).
@@ -67,34 +69,41 @@ func _ready() -> void:
 
 func open() -> void:
 	_places.clear()
-	_places.add_item(Text.label("chronicle_everywhere"))
-	for id in sim.settlements.ids():
-		_places.add_item(Names.word(sim.settlements.entries[id].name))
-		_places.set_item_metadata(_places.item_count - 1, sim.settlements.entries[id].name)
+	for choice in ChronicleView.places(campaign, sim):
+		var label: String = Text.label("chronicle_everywhere") if str(choice[0]).is_empty() else Names.word(str(choice[0]))
+		# A settlement under its region's heading is indented.
+		_places.add_item(("    " if int(choice[1]) >= 0 and not str(choice[2]).is_empty() and _several() else "") + label)
+		_places.set_item_metadata(_places.item_count - 1, [int(choice[1]), str(choice[2])])
 	_count = -1
 	show()
 
 
 func _process(_delta: float) -> void:
-	if not visible or sim == null or sim.chronicle.entries.size() == _count:
+	if not visible or sim == null or ChronicleView.count(campaign, sim) == _count:
 		return
-	_count = sim.chronicle.entries.size()
-	var place: String = "" if _places.selected <= 0 else str(_places.get_item_metadata(_places.selected))
+	_count = ChronicleView.count(campaign, sim)
+	var chosen: Array = [-1, ""] if _places.selected <= 0 else _places.get_item_metadata(_places.selected)
+	var shown: Array = ChronicleView.entries(campaign, sim, int(chosen[0]), str(chosen[1]))
 	var lines: Array[String] = []
 	var ages: Array = campaign.ages if campaign != null else []
 	var age_index: int = ages.size() - 1
-	for i in range(sim.chronicle.entries.size() - 1, -1, -1):
-		var entry: Dictionary = sim.chronicle.entries[i]
-		if not entry.known or (not place.is_empty() and entry.place != place):
-			continue
+	for i in range(shown.size() - 1, -1, -1):
+		var entry: Dictionary = shown[i][2]
 		# Newest first: an age's heading follows the oldest of its entries.
 		while age_index >= 0 and int(entry.tick) < int(ages[age_index].tick):
 			lines.append(Style.rich_heading(SagaText._sentence(SagaText.age_name(ages[age_index]))))
 			age_index -= 1
-		lines.append(ChronicleText.line(entry))
+		var line: String = ChronicleText.line(entry)
+		if _several():
+			line = Text.label(str(campaign.regions[int(shown[i][1])].name)) + " · " + line
+		lines.append(line)
 		if lines.size() >= 300:
 			break
 	_body.text = "\n".join(lines) if not lines.is_empty() else Text.label("chronicle_empty")
+
+
+func _several() -> bool:
+	return campaign != null and campaign.regions.size() > 1
 
 
 func _export() -> void:

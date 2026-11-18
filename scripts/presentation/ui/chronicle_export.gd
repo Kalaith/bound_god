@@ -5,16 +5,12 @@ extends RefCounted
 const Text = preload("res://scripts/core/text.gd")
 const ChronicleText = preload("res://scripts/presentation/ui/chronicle_text.gd")
 const SagaText = preload("res://scripts/presentation/ui/saga_text.gd")
+const ChronicleView = preload("res://scripts/presentation/ui/chronicle_view.gd")
 const Statistics = preload("res://scripts/sim/statistics.gd")
 
 
 static func markdown(campaign: RefCounted) -> String:
-	var entries: Array = []
-	for region in campaign.regions:
-		for entry in region.sim.chronicle.entries:
-			if entry.known:
-				entries.append([int(entry.tick), int(region.id), entry])
-	entries.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var entries: Array = ChronicleView.entries(campaign, null)
 	var lines: Array[String] = ["# " + Text.label("export_title"), ""]
 	var age_index: int = -1
 	for item in entries:

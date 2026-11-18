@@ -123,6 +123,12 @@ func _follow() -> bool:
 	if campaign != null and sim.calendar.is_new_hour():
 		var region: int = campaign.active
 		campaign.sync()
+		# A pinned person in a frozen region wakes a resting god too.
+		if not campaign.wake.is_empty():
+			if resting and wake_reason.is_empty():
+				wake_reason = campaign.wake
+				rest_target_tick = sim.calendar.tick
+			campaign.wake = {}
 		if campaign.active != region:
 			region_changed.emit()
 			return false
@@ -144,6 +150,6 @@ func _meditate_frame(started: int, budget: int) -> void:
 	meditation = null
 	sim.meditating = false
 	# A pinned person about to face Heaven does so now, with the god awake.
-	if str(wake_reason.get("kind", "")) == "trial":
+	if str(wake_reason.get("kind", "")) == "trial" and not wake_reason.has("region"):
 		var agent: RefCounted = sim.agents[int(wake_reason.agent)]
 		sim.tribulations.announce(sim, agent, DeliberationCultivation.trial_site(sim, agent))

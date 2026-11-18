@@ -170,6 +170,7 @@
 		"med_woke_shrine_fell": "You woke: a shrine has fallen.",
 		"med_woke_tree_unlock": "You woke: the tree has learned something new.",
 		"med_woke_sect_master": "You woke: the sect has a new master.",
+		"med_woke_region": "That was in {region}.",
 		"med_woke_sect_founded": "You woke: a sect has been founded.",
 		"med_pinned": "Those you keep close",
 		"med_pinned_alive": "{name}, {age}, {realm}",
