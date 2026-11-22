@@ -92,6 +92,109 @@ copying spiritwright's file.
   sized once at build time (e.g. `get_viewport_rect()` read in `_ready`)
   must follow `resized`, or it keeps the old width.
 
+## Analytics: anonymous play stats to Hatchery Signals (from one_more_upgrade, 22 Nov 2026)
+
+one_more_upgrade (commits `57848cc` and `19a5af8`) now sends anonymous play
+stats to Hatchery Signals, the WebHatchery analytics portal
+(`D:\WebHatchery\apps\game_analytics`, live at
+`https://webhatchery.au/game_analytics`). The client lives in the toolkit:
+`res://addons/hatchery/telemetry/signals_client.gd` (toolkit commit `acd98a2`;
+documented under "telemetry" in `godot_toolkit/GODOT_TOOLKIT.md`; the event
+contract is `apps/game_analytics/docs/EVENT_CONTRACT.md`). It sends session
+start, a heartbeat per minute of active play, session end, once-per-install
+milestones and, for run-based games, `run_started` / `run_ended` reports.
+Events go out in batches in the background and never block the game. Reports,
+milestones and the session end are kept in `user://` until they are delivered.
+Every build (editor, local preview, itch, webhatchery.au) sends to the live
+portal and tags its source. Reporting is off headless, with `--no-save` or
+`--no-analytics`, and when the player turns off "Share anonymous play stats".
+Use the toolkit files; do not copy one_more_upgrade's. For a working example,
+read one_more_upgrade's `scripts/presentation/main.gd` (search for
+`analytics`), `scripts/presentation/settings_flow.gd`,
+`scripts/presentation/run_report.gd`, `tools/analytics_check.gd` and the
+Analytics line in its `AGENTS.md`.
+
+- [ ] **Config.** Add `data/analytics.json`:
+  ```json
+  {
+  	"schema_version": 1,
+  	"endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  	"game": "bound_god",
+  	"write_key": "<prefix>-<40 hex digits>"
+  }
+  ```
+  Make a new random key, for example in PowerShell:
+  `"bg-" + -join ((1..20) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })`.
+  The key ships in the build. It identifies the game and is not a secret.
+  Check that each preset's `include_filter` in `export_presets.cfg` takes it
+  (`data/*.json` or `*.json` already does).
+- [ ] **Portal key (the user's step).** The portal accepts a batch only if
+  `GAME_WRITE_KEYS_JSON` in `apps/game_analytics/backend/.env` (local and
+  production) has `"bound_god": "<the key>"`. Do not read or edit that `.env`.
+  Tell the user the slug and key so they can add them. Until they do, every
+  batch gets HTTP 403 and is dropped. The game is not affected.
+- [ ] **Mount the client.** This game changes scenes (`change_scene_to_*`), so
+  a client added to one screen would be freed and start a second session.
+  Register it as an autoload instead: a small
+  `scripts/presentation/signals_host.gd` that `extends` the toolkit's
+  `signals_client.gd` and calls `start()` in its `_ready`, added under
+  `[autoload]` in `project.godot`. Screens then call it by its autoload name.
+  Wire the setting change and `is_playing` from wherever settings and the
+  current screen live. The pattern:
+  ```gdscript
+  const SignalsClient = preload("res://addons/hatchery/telemetry/signals_client.gd")
+  const SignalsConfig = preload("res://addons/hatchery/telemetry/signals_config.gd")
+  var analytics: SignalsClient
+  # in _ready, once settings are loaded:
+  analytics = SignalsClient.new()
+  add_child(analytics)
+  analytics.is_playing = func() -> bool: return <in gameplay>
+  analytics.start("res://data/analytics.json", SignalsConfig.allowed(),
+  		bool(<settings>.value(SignalsClient.SETTING_KEY)), false)  # false: no Steam bridge
+  ```
+  `is_playing`: true while the player is in the world (walking the land,
+  building); false on the title, the settings screen and menus. The client
+  counts active time only while the window has focus and either `is_playing`
+  is true or the player gave input in the last 45 s. The session end is sent
+  automatically on quit.
+- [ ] **Opt-out setting.** Settings are `scripts/core/settings_store.gd`
+  (extends the toolkit's `settings_store.gd`, DEFAULTS at the top). Add the
+  toggle to the settings screen that draws its toggles. Add
+  `SignalsClient.SETTING_KEY: true` to the defaults, a toggle labelled
+  `SignalsClient.SETTING_LABEL` ("Share anonymous play stats") in the Display
+  section (or the nearest equivalent), and on a change call
+  `analytics.set_enabled(bool(<settings>.value(SignalsClient.SETTING_KEY)))`.
+  one_more_upgrade does this in `settings_flow.gd` (DEFAULTS, WORDS and
+  sections) and in `main.gd`'s setting-changed handler.
+- [ ] **Milestones.** Call `analytics.milestone_once("<name>")` at the first
+  meaningful progression moments. Names are stable snake_case ids, sent once
+  per installation, and each must answer a design question ("do players get
+  past X?"). Do not report every action. Suggested, from the game's own
+  progression: `first_mortal_arrived`, `first_disciple`, `sect_founded`,
+  `first_building_raised`, `first_tribulation`, and one per saga step from
+  `data/saga.json` ids (`saga_<id>_reached`).
+- [ ] **Run reports.** None: The Bound God is one continuing world, not runs.
+  Skip run reports. If the saga has an ending, call
+  `analytics.game_completed()` there.
+- [ ] **Check.** Add `tools/analytics_check.gd` (headless, seconds,
+  `extends SceneTree`, prints FAIL lines, exits 1). It must check that
+  `SignalsConfig.read("res://data/analytics.json", errors)` gives no errors,
+  that every milestone name the game uses is snake_case, and, if the game
+  sends run reports, that reports built from scripted play pass
+  `ReportRules.problems()` (`addons/hatchery/telemetry/report_rules.gd`) and
+  survive `JsonIo.whole_numbers(JsonIo.from_bytes(JsonIo.bytes(...)))` with
+  their counts still ints. Copy the optional
+  `-- --endpoint=http://127.0.0.1:<port>/events` path from one_more_upgrade's
+  check, which sends one real batch to a local server and expects 202. Never
+  point it at the live portal. Also run the project's parse check and
+  `--headless --editor --path . --quit`.
+- [ ] **Docs.** Add an Analytics line to `AGENTS.md`, modelled on
+  one_more_upgrade's: the client and where it starts, `data/analytics.json`
+  and the key that must match `GAME_WRITE_KEYS_JSON.bound_god`, what the
+  reports hold (ids, counts and flags only, never free text), when reporting
+  is off, and the check command. Add the check to the checks list. Capture the
+  settings screen with the new toggle and look at it.
+
 ## Rules that still hold
 
 - Runtime errors inside the simulation do not fail `sim_checks`: grep every
