@@ -33,6 +33,9 @@ func open_saga() -> void:
 func open_epilogue(faded: bool) -> void:
 	main.pause_menu.hide()
 	main.campaign.book_closed = true
+	var analytics: Node = get_node_or_null("/root/Analytics")
+	if analytics != null:
+		analytics.game_completed()
 	main.page.open(Text.label("epilogue_title"), SagaText.epilogue(main.campaign, faded), [["watch", "epilogue_watch"], ["leave", "epilogue_leave"]])
 	main.builder.enabled = false
 	MouseCapture.set_mode(Input.MOUSE_MODE_VISIBLE)

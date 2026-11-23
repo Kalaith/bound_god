@@ -63,6 +63,7 @@
 		"setting_invert_look": "Invert vertical look",
 		"setting_fullscreen": "Fullscreen   ·   F11",
 		"setting_show_guide": "Show first-steps guide",
+		"setting_share_play_data": "Share anonymous play stats",
 		"setting_quality": "Graphics quality",
 		"setting_quality_help": "Lower tiers draw fewer pixels, with simpler shadows, light and weather. Browsers start on Medium. Glow and the ink pass can still be switched off below.",
 		"quality_low": "Low",

@@ -13,11 +13,12 @@ const SettingsStore = preload("res://scripts/core/settings_store.gd")
 const Keys = preload("res://addons/hatchery/input/key_bindings.gd")
 const Pad = preload("res://addons/hatchery/input/pad_bindings.gd")
 const Quality = preload("res://scripts/presentation/quality.gd")
+const SignalsHost = preload("res://scripts/presentation/signals_host.gd")
 
 ## Sliders (settings key), toggles by section heading (settings key).
 const SLIDERS: Array[String] = ["master", "music", "effects", "look_sensitivity"]
 const TOGGLES: Array = [
-	["settings_display", ["muted", "invert_look", "fullscreen", "show_guide"]],
+	["settings_display", ["muted", "invert_look", "fullscreen", "show_guide", "share_play_data"]],
 	["settings_graphics", ["glow", "shadows", "ink"]],
 	["settings_access", ["reduce_motion", "colour_safe", "high_contrast", "captions", "pseudo_language"]],
 ]
@@ -225,6 +226,9 @@ func _set_value(key: String, value: Variant) -> void:
 	store.values[key] = value
 	store.apply_all(get_tree())
 	_save()
+	var analytics: Node = SignalsHost.of(self)
+	if key == SignalsHost.SETTING_KEY and analytics != null:
+		analytics.set_enabled(bool(value))
 
 
 func _save() -> void:

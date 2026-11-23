@@ -9,6 +9,10 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 run/main_scene="res://scenes/title.tscn"
 config/icon="res://assets/icon.svg"
 
+[autoload]
+
+Analytics="*res://scripts/presentation/signals_host.gd"
+
 [display]
 window/size/viewport_width=1920
 window/size/viewport_height=1080

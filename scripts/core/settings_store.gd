@@ -22,6 +22,7 @@ const DEFAULTS: Dictionary = {
 	"quality": "high", "glow": true, "shadows": true, "ink": true,
 	"show_guide": true,
 	"ui_scale": 0.23, "colour_safe": false, "high_contrast": false, "captions": false, "pseudo_language": false,
+	"share_play_data": true,
 }
 ## Physical keyboard slots; gamepad and mouse events and reserved navigation stay intact.
 ## Fixed, not listed: Esc (settings), Tab (overlook), Shift (sprint), mouse buttons

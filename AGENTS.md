@@ -45,9 +45,12 @@ Reference, read when relevant:
 - The template library also lives under `user://`. Imported templates are untrusted: validate size, palette and shape, and recompute function and bill.
 - World collision is layer 2; the avatar is layer 1.
 
+- Analytics: the toolkit's `telemetry/signals_client.gd` (see `GODOT_TOOLKIT.md`), mounted as the `Analytics` autoload (`scripts/presentation/signals_host.gd`, so it survives the title/valley scene change), sends anonymous play stats to Hatchery Signals (`apps/game_analytics`, live at `https://webhatchery.au/game_analytics`, the same endpoint for every build; the source is tagged per build). Config and the build's intake key are in `data/analytics.json`; the key is the one registered for `bound_god` on the portal's Games page (`https://webhatchery.au/game_analytics/games`); rotating it there means rebuilding with the new key. The game is one continuing world, so there are no run reports: only once-per-install milestones (chronicle kinds and saga deeds, listed in `signals_host.gd`) and `game_completed` when the book is closed. Nothing sent holds free text. It is off headless, with `--no-save`/`--no-analytics`, and when the player switches off "Share anonymous play stats" (Settings, Display).
+
 ## Project checks
 
 - The checks live in `tools/sim_checks.gd` (on the toolkit's `testing/check_runner.gd`), a headless scenario runner for the simulation (`--headless --path . --script res://tools/sim_checks.gd`). It prints PASS/FAIL and exits non-zero on failure. Add a scenario when a simulation feature lands, in the style of the existing scenarios in `tools/checks/` (architecture §4).
+- `tools/analytics_check.gd` checks `data/analytics.json` and that every milestone name is snake_case (seconds; `-- --endpoint=http://127.0.0.1:<port>/events` also sends a batch to a local server and expects 202; never point it at the live portal).
 
 ## Commit voice
 
