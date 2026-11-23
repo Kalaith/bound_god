@@ -8,6 +8,7 @@ extends "res://addons/hatchery/telemetry/signals_client.gd"
 ## The Bound God is one continuing world, so there are no run reports.
 const SettingsStore = preload("res://scripts/core/settings_store.gd")
 const Deeds = preload("res://scripts/sim/deeds.gd")
+const LaunchArgs = preload("res://addons/hatchery/settings/launch_args.gd")
 
 const CONFIG: String = "res://data/analytics.json"
 ## Chronicle kind (anywhere in the campaign) -> milestone sent the first time.
@@ -31,7 +32,9 @@ func _ready() -> void:
 	var preferences: RefCounted = SettingsStore.new()
 	preferences.load_settings()
 	is_playing = _in_valley
-	start(CONFIG, SignalsConfig.allowed(), bool(preferences.values.get(SETTING_KEY, true)), false)
+	# Captures (`-- --capture=<scenario>`) never report.
+	var allowed: bool = SignalsConfig.allowed() and LaunchArgs.value("capture").is_empty()
+	start(CONFIG, allowed, bool(preferences.values.get(SETTING_KEY, true)), false)
 
 
 ## The autoload, or null where it is not mounted (headless tools).
