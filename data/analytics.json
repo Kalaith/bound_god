@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  "game": "bound_god",
+  "write_key": "hs-3a563b621f4226d38195a184553ed08b3de1de72a5732a6e"
+}
