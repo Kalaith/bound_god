@@ -9,12 +9,9 @@
 
 ## 1. Failing long checks
 
-Ordered by the 2026-11-26 baseline (PROGRESS, Known issues): a death first,
-then the two building exits, then time. All on seed 11.
+Ordered by the 2026-11-26 baseline (PROGRESS, Known issues): the two building
+exits, then time. All on seed 11. (The first-winter starvation is fixed.)
 
-- [ ] **`long_check_a_village_farms_through_its_first_winter`**: Wilm Birch
-  starved within the 40 days (the detailed sim, eight arrivals at Ridge
-  Hamlet). Find the day, the stores and why he did not eat.
 - [ ] **`long_check_the_sect_takes_up_alchemy`**: thunder root by day 4 and an
   alchemy room by day 7, but no alchemy hall in 60 days. Find what the hall's
   proposal waits on (site, stone, members) and whether the sect's sites go to

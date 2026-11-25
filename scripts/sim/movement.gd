@@ -37,8 +37,16 @@ static func scramble(sim: RefCounted, agent: RefCounted, goal: Vector3i) -> bool
 				if cell != agent.cell and sim.nav.is_walkable(cell):
 					near.append([absi(dx) + absi(dz) + absi(dy), cell.y, cell.z, cell.x, cell])
 	near.sort()
-	for i in range(mini(near.size(), 8)):
-		var cell: Vector3i = near[i][4]
+	# Cells they can already walk to are on the same island (a roof or a raised
+	# floor), so the way out is never among them; spend the tries beyond it.
+	var tried: int = 0
+	for entry in near:
+		if tried >= 8:
+			break
+		var cell: Vector3i = entry[4]
+		if not sim.nav.find_path(agent.cell, cell).is_empty():
+			continue
+		tried += 1
 		if not sim.nav.find_path(cell, goal).is_empty():
 			agent.cell = cell
 			agent.position = center(cell)

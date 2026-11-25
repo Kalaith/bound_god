@@ -131,7 +131,7 @@ Version 1.0.0. Every milestone is built: Phase 1 (the vertical slice, M0–M12) 
 ## Known issues
 
 - **Long-run baseline (2026-11-26, revision `1438912`).** `tools/sim_checks.gd -- --long --only=long_check`: 31 scenarios in 3,891 s (65 min), 4 failed, no `SCRIPT ERROR`. All four on seed 11:
-  - `long_check_a_village_farms_through_its_first_winter` (221 s): Wilm Birch starved within the 40 days.
+  - `long_check_a_village_farms_through_its_first_winter` (221 s): Wilm Birch starved within the 40 days. **Fixed the same day:** he was not short of food (Ridge Hamlet and Tree Hollow held over 100 grain). On day 24 he hauled wood up onto a building's raised floor at (132, 28, 117), two blocks above the ground on every side, and never left it; his food fell to 0 on day 25 and he died on day 31. `Movement.scramble` (the walled-in rescue) did run, but tried only the 8 nearest walkable cells, all on the same 12-cell floor. It now skips cells the person can already walk to and spends its 8 tries beyond the island. `check_someone_stranded_on_a_raised_floor_climbs_down` fails without the fix and passes with it; the long check passes (no deaths, 37 at the end) and the 196 fast scenarios pass.
   - `long_check_the_sect_takes_up_alchemy` (454 s): in 60 days the sect found thunder root (day 4) and raised an alchemy room (day 7) but no alchemy hall, so the check's end state was never reached.
   - `long_check_the_sect_raises_its_halls` (233 s): 3 halls stand after 40 days (library, meditation room, infirmary) against the 5 wanted; Timber Cottages and Garden Patches fill the sect's build log.
   - `long_check_the_key_test` (87 s): fifty meditated years took 82.2 s against the 60 s budget (time only).

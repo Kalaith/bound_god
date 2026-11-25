@@ -10,6 +10,7 @@ const Personality = preload("res://scripts/agents/personality.gd")
 const Mind = preload("res://scripts/agents/mind.gd")
 const Cognition = preload("res://scripts/sim/cognition.gd")
 const Text = preload("res://scripts/core/text.gd")
+const Movement = preload("res://scripts/sim/movement.gd")
 
 const Need = Personality.Need
 const Kind = Goals.Kind
@@ -198,3 +199,29 @@ func long_check_sleepers_sleep_the_night_through():
 	if still < asleep.size() - 1:
 		return "%d of %d sleepers were up before 05:00" % [asleep.size() - still, asleep.size()]
 	return ""
+
+
+## Someone left on a raised floor (building put the ground two blocks up under
+## them, the island wider than eight cells) clambers down to where they can
+## reach the settlement, rather than standing there until they starve.
+func check_someone_stranded_on_a_raised_floor_climbs_down():
+	var sim: RefCounted = _flat()
+	var agent: RefCounted = sim.agents[0]
+	var base: Vector3i = sim.nav.surface(20, 20)
+	var goal: Vector3i = sim.nav.surface(30, 30)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for dy in range(2):
+				sim.set_block(base + Vector3i(dx, dy, dz), Registry.id("stone"), 0, "check")
+	var top: Vector3i = base + Vector3i(0, 2, 0)
+	agent.cell = top
+	agent.position = Movement.center(top)
+	agent.path.clear()
+	if not sim.nav.is_walkable(top) or not sim.nav.find_path(top, goal).is_empty():
+		return "the raised floor at %s is not a trap (walkable %s)" % [top, sim.nav.is_walkable(top)]
+	if not Movement.scramble(sim, agent, goal):
+		return "%s found no way down from %s" % [agent.given_name, top]
+	if sim.nav.find_path(agent.cell, goal).is_empty():
+		return "%s climbed to %s, still cut off" % [agent.given_name, agent.cell]
+	return ""
+
