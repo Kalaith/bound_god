@@ -4,7 +4,7 @@
 - Promoter setup hook (2026-10-18, user request): `scripts/presentation/promo_setup.gd`, declared as `promotion/setup_script`, lets promo plans start from a seed or a saved slot, step into another region by the normal transfer, simulate hours forward, set preferences and, during shots, set the speed, hold the overlook camera on the tree, a building site or the newest building, and open the inspector on a builder. It never stamps or edits world state. First used for the 71-second landscape promo (seed 4242: the miner's hut raised on camera on day 2, recorded in the chronicle).
 
 
-Resume from here and `git log`. Checks: `--headless --path . --script res://tools/sim_checks.gd` and `--headless --path . --editor --quit`. Visual captures: `Godot --path . --position -5000,-5000 --resolution 1920x1080 -- --capture=<scenario> --out=docs/verification/<name>.png [--frames=N]` (debug builds only; the window opens off-screen and never takes focus, at the user's request). Headless cannot capture: Godot 4.2 headless uses a dummy renderer.
+Resume from here and `git log`. Checks: `--headless --path . --script res://tools/sim_checks.gd` and `--headless --path . --editor --quit`. Visual captures: `Godot --path . --position -5000,-5000 --script res://tools/capture.gd -- --capture=<scenario> --size=1920x1080 [--frames=N] [--label=<name>]` (the toolkit's capture runner; saved as `docs/verification/<label or scenario>.png`) (debug builds only; the window opens off-screen and never takes focus, at the user's request). Headless cannot capture: Godot 4.2 headless uses a dummy renderer.
 
 ## Current milestone
 
