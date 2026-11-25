@@ -2,11 +2,6 @@
 
 ## Next agent tasks for Steam
 
-- [ ] Re-establish the valley's long-run baseline. Run `tools/sim_checks.gd` with `--long`
-  and `tools/soak.gd` on the current revision. Record the seed, hall count, elapsed time
-  and any `SCRIPT ERROR` for each failure in `docs/PROGRESS.md`. Use the measured failures
-  to order the simulation work below.
-
 - [ ] Verify a packaged valley can resume after meditation. In an isolated profile, save a
   populated settlement in the Windows build, exit, Continue and advance one more day.
   Compare the date, residents and buildings at the save boundary and check the log for
@@ -14,12 +9,22 @@
 
 ## 1. Failing long checks
 
+Ordered by the 2026-11-26 baseline (PROGRESS, Known issues): a death first,
+then the two building exits, then time. All on seed 11.
+
+- [ ] **`long_check_a_village_farms_through_its_first_winter`**: Wilm Birch
+  starved within the 40 days (the detailed sim, eight arrivals at Ridge
+  Hamlet). Find the day, the stores and why he did not eat.
+- [ ] **`long_check_the_sect_takes_up_alchemy`**: thunder root by day 4 and an
+  alchemy room by day 7, but no alchemy hall in 60 days. Find what the hall's
+  proposal waits on (site, stone, members) and whether the sect's sites go to
+  cottages first, as in the halls check below.
 - [ ] **`long_check_the_sect_raises_its_halls`** (five of ten halls in 40
-  days, seed 11) failed after couples began sharing homes. Compare extra food or
+  days, seed 11; 3 on 2026-11-26) failed after couples began sharing homes. Compare extra food or
   children's help with extending the window to 50 or 60 days. Record the
   hall count for each variant on the same seeds in Known issues.
 - [ ] **`long_check_the_key_test`** fails on time alone: fifty meditated
-  years take about 85 s against a 60 s budget. Work the listed levers in
+  years take about 82-85 s against a 60 s budget. Work the listed levers in
   order and re-profile after each: the per-person hourly step (25 s), then
   alchemy wants computed once a day, then crafts and builds per settlement
   (17 s). Coarser steps beyond 25 years change outcomes, so they need the
