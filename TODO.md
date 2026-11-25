@@ -13,11 +13,13 @@ Ordered by the 2026-11-26 baseline (PROGRESS, Known issues): the two building
 exits, then time. All on seed 11. (The first-winter starvation is fixed.)
 
 - [ ] **`long_check_the_sect_takes_up_alchemy`**: thunder root by day 4 and an
-  alchemy room by day 7, but no alchemy hall in 60 days. Find what the hall's
+  alchemy room by day 7, but no alchemy hall in 60 days (unchanged after the
+  scramble fix). Find what the hall's
   proposal waits on (site, stone, members) and whether the sect's sites go to
   cottages first, as in the halls check below.
 - [ ] **`long_check_the_sect_raises_its_halls`** (five of ten halls in 40
-  days, seed 11; 3 on 2026-11-26) failed after couples began sharing homes. Compare extra food or
+  days, seed 11; 3 on 2026-11-26, 4 after the scramble fix: library, meditation
+  room, infirmary, lecture hall) failed after couples began sharing homes. Compare extra food or
   children's help with extending the window to 50 or 60 days. Record the
   hall count for each variant on the same seeds in Known issues.
 - [ ] **`long_check_the_key_test`** fails on time alone: fifty meditated
