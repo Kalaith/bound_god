@@ -1,32 +1,29 @@
 # The Bound God: agent TODO
 
-Updated 16 November 2026. Only outstanding work an agent can do alone belongs
-here: bug fixes, required improvements and next steps. Hand playtests,
-listening, the closed beta, lower-spec machines and publishing are left out
-on purpose (they are under Next in [PROGRESS](docs/PROGRESS.md)). Remove a task
-when it is done and record it in PROGRESS.
+## Next agent tasks for Steam
 
-Review basis (16 November): `sim_checks` default suite passes 190 of 190 in
-209 s with Godot 4.7.2; the headless editor import exits 0 in 6 s. The
-`--long` suite, the soak and the captures were not run, and nothing was
-looked at or played.
+- [ ] Re-establish the valley's long-run baseline. Run `tools/sim_checks.gd` with `--long`
+  and `tools/soak.gd` on the current revision. Record the seed, hall count, elapsed time
+  and any `SCRIPT ERROR` for each failure in `docs/PROGRESS.md`. Use the measured failures
+  to order the simulation work below.
+
+- [ ] Verify a packaged valley can resume after meditation. In an isolated profile, save a
+  populated settlement in the Windows build, exit, Continue and advance one more day.
+  Compare the date, residents and buildings at the save boundary and check the log for
+  simulation errors. Record the build hash beside the long-run baseline.
 
 ## 1. Failing long checks
 
 - [ ] **`long_check_the_sect_raises_its_halls`** (five of ten halls in 40
-  days, seed 11) has failed since couples began sharing homes. The choice
-  between a retune and a longer window is the owner's, so prepare it:
-  measure both (food or children's help against a 50 or 60 day window)
-  over several seeds, and write the numbers under Known issues so the
-  decision is one line.
+  days, seed 11) failed after couples began sharing homes. Compare extra food or
+  children's help with extending the window to 50 or 60 days. Record the
+  hall count for each variant on the same seeds in Known issues.
 - [ ] **`long_check_the_key_test`** fails on time alone: fifty meditated
   years take about 85 s against a 60 s budget. Work the listed levers in
   order and re-profile after each: the per-person hourly step (25 s), then
   alchemy wants computed once a day, then crafts and builds per settlement
   (17 s). Coarser steps beyond 25 years change outcomes, so they need the
   20-day consistency check to stay green.
-- [ ] **Run `--long` and `tools/soak.gd` once** on 4.7.2 and record every
-  result, so the list above is known to be complete.
 
 ## 2. Simulation bugs and tuning
 
