@@ -54,6 +54,8 @@
 		"settings_press_button": "Press a button…",
 		"settings_capture_key": "Press a key for {action}. Esc cancels.",
 		"settings_capture_pad": "Press a gamepad button for {action}. Esc cancels.",
+		"settings_clear": "Clear",
+		"settings_single_key": "Choose a single key without Shift, Ctrl, Alt or Meta.",
 		"setting_master": "Master volume",
 		"setting_music": "Music",
 		"setting_effects": "Effects",
