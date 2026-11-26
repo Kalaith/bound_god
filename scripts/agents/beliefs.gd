@@ -38,15 +38,23 @@ static func change_opinion(entry: Dictionary, amount: float) -> void:
 	entry.opinion = clampf(float(entry.opinion) + amount, -100.0, 100.0)
 
 
+## The bond thresholds, read once: bonds are asked thousands of times a tick
+## (every candidate weighs the company of everyone at the same work).
+static var _thresholds: Array = []
+
+
 static func bond(entry: Dictionary) -> String:
+	if _thresholds.is_empty():
+		_thresholds = [Balance.number("social.enemy_threshold"), Balance.number("social.rival_threshold"),
+			Balance.number("social.close_friend_threshold"), Balance.number("social.friend_threshold")]
 	var opinion: float = float(entry.opinion)
-	if opinion <= Balance.number("social.enemy_threshold"):
+	if opinion <= _thresholds[0]:
 		return "enemy"
-	if opinion <= Balance.number("social.rival_threshold"):
+	if opinion <= _thresholds[1]:
 		return "rival"
-	if opinion >= Balance.number("social.close_friend_threshold"):
+	if opinion >= _thresholds[2]:
 		return "close_friend"
-	if opinion >= Balance.number("social.friend_threshold"):
+	if opinion >= _thresholds[3]:
 		return "friend"
 	if float(entry.familiarity) >= 10.0:
 		return "acquaintance"
@@ -61,23 +69,39 @@ func note_site(id: int, kind: String, cell: Vector3i, amount: int, tick: int) ->
 	var known: Dictionary = sites.get(id, {})
 	if known.is_empty():
 		sites[id] = {"kind": kind, "cell": cell, "amount": amount, "seen_tick": tick}
+		_kinds_stale = true
 	else:
 		known.cell = cell
-		known.amount = amount
+		if int(known.amount) != amount:
+			known.amount = amount
+			_kinds_stale = true
 		known.seen_tick = tick
 
 
 ## Whether any site of a kind with something left is believed (no sorting).
+## Asked a dozen times a deliberation over hundreds of remembered sites, so
+## the kinds on hand are kept as a set, rebuilt after the sites change (or the
+## list's size changes under it, as a check clearing it does).
 func has_site(kind: String) -> bool:
-	for id in sites:
-		var belief: Dictionary = sites[id]
-		if belief.kind == kind and int(belief.amount) >= 1:
-			return true
-	return false
+	if _kinds_stale or _kinds_size != sites.size():
+		_kinds.clear()
+		for id in sites:
+			var belief: Dictionary = sites[id]
+			if int(belief.amount) >= 1:
+				_kinds[belief.kind] = true
+		_kinds_size = sites.size()
+		_kinds_stale = false
+	return _kinds.has(kind)
+
+
+var _kinds: Dictionary = {}
+var _kinds_size: int = -1
+var _kinds_stale: bool = true
 
 
 func forget_site(id: int) -> void:
 	sites.erase(id)
+	_kinds_stale = true
 
 
 func note_failure(target_key: String, tick: int) -> void:
@@ -134,6 +158,7 @@ func forget_stale(now: int, ticks_per_day: int) -> void:
 	for id in sites.keys():
 		if now - int(sites[id].seen_tick) >= forget_after:
 			sites.erase(id)
+			_kinds_stale = true
 	var kept: Array = []
 	for threat in threats:
 		if now - int(threat.seen_tick) < ticks_per_day / 12:
@@ -158,6 +183,7 @@ func to_dict() -> Dictionary:
 
 func from_dict(data: Dictionary) -> void:
 	sites = data.sites
+	_kinds_stale = true
 	threats = data.threats
 	relations = data.relations
 	stock = data.stock

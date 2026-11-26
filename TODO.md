@@ -47,7 +47,11 @@ exits, then time. All on seed 11. (The first-winter starvation is fixed.)
   --days=1 --warm=2 --seed=11` on 26 November: cognition 5.9, perception 5.5
   (now about 3.2 after batching the people scan), body 3.3, execute 2.8 ms a
   tick; the worst ticks are the hour (hourly 40-75 ms) and effects spikes.
-  Take cognition next, then the hourly spike.
+  After two cognition fixes it is about 16.4 ms (cognition 5.4). In
+  cognition the work and social candidates cost most, through `company`
+  walking every pursuer of a goal per candidate (about 118 calls a tick);
+  caching each person's company per goal, or counting bonds per pursuit
+  group, is the next step. Then the hourly spike.
 - [ ] **Browser frame times.** `.\publish.ps1 -BuildOnly`, serve the web
   build locally and measure each quality tier in Chrome. Confirm whether
   `scaling_3d_scale` changes anything under the Compatibility renderer in
