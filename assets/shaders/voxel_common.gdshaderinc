@@ -18,6 +18,9 @@ uniform vec2 glow_tile_b = vec2(-1.0);
 uniform float glow_strength = 0.1;
 // Snow lying on upward faces through a snowy winter (0 none, 1 deep).
 uniform float snow_cover = 0.0;
+// Atlas tiles that lying snow never covers, as (first column, row, last column,
+// row): the frost lotus, which only grows in winter and would vanish under it.
+uniform vec4 snowless_tiles = vec4(-1.0);
 // Weak GPUs: one noise layer for the colour wash instead of three.
 uniform bool cheap_wash = false;
 
@@ -92,6 +95,11 @@ float edge_ink(float cube, float view_distance, vec3 world_pos, vec3 world_norma
 }
 
 // Snow settles on what faces the sky, thinnest at the patchy edges.
+bool snowless(vec2 uv) {
+	vec2 tile = atlas_tile(uv);
+	return tile.y == snowless_tiles.y && tile.x >= snowless_tiles.x && tile.x <= snowless_tiles.z;
+}
+
 vec3 snowed(vec3 albedo, vec3 world_pos, vec3 world_normal) {
 	if (snow_cover <= 0.0 || world_normal.y < 0.5) {
 		return albedo;

@@ -61,8 +61,6 @@ exits, then time. All on seed 11. (The first-winter starvation is fixed.)
 
 - [ ] **Hall roofs hide their furniture** from the overlook. Add a cutaway
   when the camera looks into a roofed function building.
-- [ ] **The frost lotus is faint against snow** and rain streaks are faint
-  at 1080p. Strengthen the tile and the streaks; check by capture.
 - [ ] **Snow cover is estimated, not simulated.** Either simulate cover per
   column cheaply or keep the estimate and make it agree with the weather a
   save reloads into.

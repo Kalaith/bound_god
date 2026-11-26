@@ -28,6 +28,11 @@ func _ready() -> void:
 	var tiles := Vector2(Registry.atlas_size)
 	var glow_leaves: Vector2i = Registry.tiles[Registry.id("sacred_leaves")][0]
 	var glow_bark: Vector2i = Registry.tiles[Registry.id("sacred_tree")][0]
+	# The frost lotus's growth stages sit side by side on one atlas row.
+	var lotus: Array = Registry.stage_tiles.get(Registry.id("frost_lotus"), [])
+	var snowless := Vector4(-1, -1, -1, -1)
+	if not lotus.is_empty():
+		snowless = Vector4(lotus[0].x, lotus[0].y, lotus[lotus.size() - 1].x, lotus[0].y)
 	for shader in [OPAQUE_SHADER, CUTOUT_SHADER, WATER_SHADER]:
 		var material := ShaderMaterial.new()
 		material.shader = shader
@@ -36,6 +41,7 @@ func _ready() -> void:
 		material.set_shader_parameter("tile_pixels", float(atlas.get_width()) / tiles.x)
 		material.set_shader_parameter("glow_tile_a", Vector2(glow_leaves))
 		material.set_shader_parameter("glow_tile_b", Vector2(glow_bark))
+		material.set_shader_parameter("snowless_tiles", snowless)
 		_materials.append(material)
 	# Foliage varies more from block to block, like dabs of a loaded brush.
 	_materials[1].set_shader_parameter("block_variation", 0.08)

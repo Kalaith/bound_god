@@ -75,27 +75,28 @@ static func _thunder_root(p: Object, tile: Vector2i, stage: int) -> void:
 		p._dab(tile, Vector2(15.5, TILE - height), 1.2, Color("ffffff"), 1.0)
 
 
-## Frost lotus: pale blue-green pads, then a closed bud, then an open
-## white-and-ice bloom.
+## Frost lotus: deep teal pads, then an ice-blue bud, then an open bloom of
+## ice-blue petals over a deeper blue ring with a gold heart; dark enough at the
+## pads and blue enough at the petals to read against snow.
 static func _frost_lotus(p: Object, tile: Vector2i, stage: int) -> void:
 	for pad in [Vector2(9, 28), Vector2(22, 29)]:
-		_leaf(p, tile, pad, 6.0, 2.0, Color("7fa8a0"))
+		_leaf(p, tile, pad, 6.0, 2.0, Color("3f7f78"))
 	var height: int = [6, 14, 16][stage]
 	for y in range(TILE - height, TILE - 2):
-		p._px(tile, 15, y, Color("6f9488"))
+		p._px(tile, 15, y, Color("44705f"))
 	var heart := Vector2(15.5, TILE - height)
 	if stage == 0:
 		return
 	if stage == 1:
-		_leaf(p, tile, heart, 2.4, 4.0, Color("dcecf0"))
+		_leaf(p, tile, heart, 2.4, 4.0, Color("8ec9e6"))
 		return
 	for i in range(7):
 		var angle: float = PI + i * PI / 6.0
-		_leaf(p, tile, heart + Vector2.from_angle(angle) * 4.5, 2.2, 3.6, Color("eef6fa"))
+		_leaf(p, tile, heart + Vector2.from_angle(angle) * 4.5, 2.2, 3.6, Color("9fd6f2"))
 	for i in range(4):
 		var angle: float = PI + 0.4 + i * PI / 4.5
-		_leaf(p, tile, heart + Vector2.from_angle(angle) * 2.5, 1.6, 2.6, Color("bfe2f0"))
-	p._dab(tile, heart, 1.8, Color("f6e7a8"), 1.0)
+		_leaf(p, tile, heart + Vector2.from_angle(angle) * 2.5, 1.6, 2.6, Color("3f8fc4"))
+	p._dab(tile, heart, 1.8, Color("f2c14c"), 1.0)
 
 
 ## A stone mortar on a low stand, its pestle leaning in it.

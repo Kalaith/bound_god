@@ -6,7 +6,7 @@ extends Node3D
 
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Quality = preload("res://scripts/presentation/quality.gd")
-const RAIN_COLOUR := Color(0.78, 0.82, 0.88, 0.45)
+const RAIN_COLOUR := Color(0.82, 0.88, 0.96, 0.7)
 const SNOW_COLOUR := Color(0.97, 0.97, 1.0, 0.9)
 ## Greying of the sky by kind of weather.
 const DIM: Dictionary = {"clear": 0.0, "overcast": 0.45, "rain": 0.65, "thunderstorm": 0.95, "snow": 0.55}
@@ -79,7 +79,7 @@ static func _unlit(colour: Color, billboard: bool) -> StandardMaterial3D:
 
 func _streak() -> Mesh:
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.025, 0.55, 0.025)
+	mesh.size = Vector3(0.04, 0.6, 0.04)
 	mesh.material = _unlit(RAIN_COLOUR, false)
 	return mesh
 
