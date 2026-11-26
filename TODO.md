@@ -54,8 +54,6 @@ exits, then time. All on seed 11. (The first-winter starvation is fixed.)
   the browser; if not, lower the cost another way and say so in the
   settings text.
 
-## 4. Presentation
-
 ## Screen fit: a real 1920x1080 layout (from spiritwright, 18 Nov 2026)
 
 Spiritwright (commit `4a335a1`) now lays out at 1920x1080 on a 1080p screen
