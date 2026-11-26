@@ -63,6 +63,36 @@ func check_the_sky_follows_its_season():
 	return ""
 
 
+## Snow lies deeper while it falls in winter, a reload keeps what lies, and it
+## melts once winter is past (the weather view only draws the sky's figure).
+func check_lying_snow_settles_survives_a_reload_and_melts():
+	var sim: RefCounted = _flat()
+	_season(sim, 3)
+	sim.weather.kind = "snow"
+	sim.weather.until_tick = sim.calendar.tick + sim.calendar.ticks_per_day * 3
+	sim.weather.settle_snow(sim)
+	for hour in range(6):
+		sim.calendar.tick += sim.calendar.ticks_per_hour()
+		sim.weather.hourly(sim)
+	var lying: float = float(sim.weather.snow_cover)
+	if lying < 0.5:
+		return "six snowy winter hours left only %.2f lying" % lying
+	var saved: Dictionary = SimState.capture(sim)
+	var restored: RefCounted = SimState.restore(saved.sim, saved.chunks)
+	if restored == null or not is_equal_approx(float(restored.weather.snow_cover), lying):
+		return "a reload lost the lying snow (%.2f, was %.2f)" % [float(restored.weather.snow_cover) if restored != null else -1.0, lying]
+	_season(restored, 0)
+	restored.weather.kind = "clear"
+	restored.weather.until_tick = restored.calendar.tick + restored.calendar.ticks_per_day
+	restored.weather.cover_tick = restored.calendar.tick
+	for hour in range(6):
+		restored.calendar.tick += restored.calendar.ticks_per_hour()
+		restored.weather.hourly(restored)
+	if float(restored.weather.snow_cover) > 0.01:
+		return "six spring hours left %.2f lying" % float(restored.weather.snow_cover)
+	return ""
+
+
 ## Out on a snowy winter day a person loses shelter; on a fair spring day
 ## they do not; under a roof the snow does not reach them.
 func check_weather_wears_on_the_unsheltered():

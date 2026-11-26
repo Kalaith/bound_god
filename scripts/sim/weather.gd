@@ -23,6 +23,13 @@ var drought_noted: bool = false
 ## spell: {year, storms, droughts, days}, written as one line a year.
 var tally: Dictionary = {}
 var rng := RandomNumberGenerator.new()
+## Snow lying on the ground and roofs (0 to 1): it settles while snow falls and
+## melts once winter is past. Kept here, and saved, so a reloaded winter shows
+## the snow it had; the weather view only draws it.
+var snow_cover: float = 0.0
+var cover_tick: int = -1
+const SNOW_SETTLE_PER_HOUR: float = 0.12
+const SNOW_MELT_PER_HOUR: float = 0.25
 
 
 func setup(sim: RefCounted) -> void:
@@ -78,12 +85,30 @@ func dry_days(sim: RefCounted) -> int:
 ## On the hour (or each abstract step): rain waters the day, and a spell
 ## that has run its course gives way to the next.
 func hourly(sim: RefCounted) -> void:
+	settle_snow(sim)
 	if is_wet():
 		_watered(sim)
 	if not tally.is_empty() and (not sim.meditating or int(tally.year) != sim.calendar.year()):
 		flush(sim)
 	if sim.calendar.tick >= until_tick:
 		_roll(sim)
+
+
+## Brings the lying snow up to now: it deepens through the hours snow fell and
+## thaws through the hours after winter (an abstract step counts all its hours).
+func settle_snow(sim: RefCounted) -> void:
+	var tick: int = sim.calendar.tick
+	if cover_tick < 0 or tick < cover_tick:
+		cover_tick = tick
+		return
+	var hours: float = float(tick - cover_tick) / float(sim.calendar.ticks_per_hour())
+	cover_tick = tick
+	if hours <= 0.0:
+		return
+	if kind == "snow":
+		snow_cover = minf(snow_cover + SNOW_SETTLE_PER_HOUR * hours, 1.0)
+	elif not sim.calendar.is_winter():
+		snow_cover = maxf(snow_cover - SNOW_MELT_PER_HOUR * hours, 0.0)
 
 
 ## The meditated sky of a year (or the part of it just spent), in one line.
@@ -175,7 +200,8 @@ static func _place(sim: RefCounted) -> int:
 
 func to_dict() -> Dictionary:
 	return {"kind": kind, "until_tick": until_tick, "last_wet_day": last_wet_day, "snow_noted_year": snow_noted_year,
-		"drought_noted": drought_noted, "rng_state": rng.state, "rng_seed": rng.seed, "tally": tally.duplicate()}
+		"drought_noted": drought_noted, "rng_state": rng.state, "rng_seed": rng.seed, "tally": tally.duplicate(),
+		"snow_cover": snow_cover, "cover_tick": cover_tick}
 
 
 func from_dict(sim: RefCounted, state: Dictionary) -> void:
@@ -190,3 +216,5 @@ func from_dict(sim: RefCounted, state: Dictionary) -> void:
 	rng.seed = int(state.rng_seed)
 	rng.state = int(state.rng_state)
 	tally = state.get("tally", {}).duplicate()
+	snow_cover = clampf(float(state.get("snow_cover", 0.0)), 0.0, 1.0)
+	cover_tick = int(state.get("cover_tick", -1))

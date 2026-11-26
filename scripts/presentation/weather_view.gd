@@ -11,8 +11,6 @@ const SNOW_COLOUR := Color(0.97, 0.97, 1.0, 0.9)
 ## Greying of the sky by kind of weather.
 const DIM: Dictionary = {"clear": 0.0, "overcast": 0.45, "rain": 0.65, "thunderstorm": 0.95, "snow": 0.55}
 ## Snow settling and melting, per in-game hour.
-const SETTLE_PER_HOUR: float = 0.12
-const MELT_PER_HOUR: float = 0.25
 
 var sim: RefCounted
 var camera: Camera3D
@@ -26,7 +24,6 @@ var dim: float = 0.0
 var cover: float = 0.0
 var _flash: float = 0.0
 var _next_flash: float = 3.0
-var _last_tick: int = -1
 var _rain: GPUParticles3D
 var _snow: GPUParticles3D
 var _rng := RandomNumberGenerator.new()
@@ -114,21 +111,11 @@ func _process(delta: float) -> void:
 		rig.set_weather(dim, 0.0 if Style.reduce_motion else _flash)
 
 
-## Snow lies deeper while it falls in winter and melts once winter is past.
-func _settle(kind: String) -> void:
-	var tick: int = sim.calendar.tick
-	if _last_tick < 0 or tick < _last_tick:
-		_last_tick = tick
-		return
-	var hours: float = float(tick - _last_tick) / sim.calendar.ticks_per_hour()
-	_last_tick = tick
-	if hours <= 0.0:
-		return
+## The snow lying now, as the sky keeps it (sim/weather.gd), so a reloaded
+## winter shows the snow it had.
+func _settle(_kind: String) -> void:
 	var was: float = cover
-	if kind == "snow":
-		cover = minf(cover + SETTLE_PER_HOUR * hours, 1.0)
-	elif not sim.calendar.is_winter():
-		cover = maxf(cover - MELT_PER_HOUR * hours, 0.0)
+	cover = float(sim.weather.snow_cover)
 	if world_view != null and not is_equal_approx(was, cover):
 		world_view.set_snow(cover)
 
@@ -151,6 +138,7 @@ func settle_now(snow_lying: float) -> void:
 	snow = 1.0 if kind == "snow" else 0.0
 	dim = float(DIM.get(kind, 0.0))
 	cover = snow_lying
+	sim.weather.snow_cover = snow_lying
+	sim.weather.cover_tick = sim.calendar.tick
 	if world_view != null:
 		world_view.set_snow(cover)
-	_last_tick = sim.calendar.tick

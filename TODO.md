@@ -56,10 +56,6 @@ exits, then time. All on seed 11. (The first-winter starvation is fixed.)
 
 ## 4. Presentation
 
-- [ ] **Snow cover is estimated, not simulated.** Either simulate cover per
-  column cheaply or keep the estimate and make it agree with the weather a
-  save reloads into.
-
 ## Screen fit: a real 1920x1080 layout (from spiritwright, 18 Nov 2026)
 
 Spiritwright (commit `4a335a1`) now lays out at 1920x1080 on a 1080p screen
