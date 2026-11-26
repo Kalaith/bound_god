@@ -2,7 +2,8 @@ extends RefCounted
 ## Debug-only captures of the sect's halls (M19b): `halls_<design id>` (one
 ## design stamped where a founder would put it), `halls_compound` (several
 ## stamped round the settlement) and `halls_renovation` (a village hall with
-## a lectern and benches added: `halls_renovation_before` shows it first).
+## a lectern and benches added: `halls_renovation_before` shows it first),
+## `halls_cutaway` (that hall with its roof on, opened by the overlook's cutaway).
 const Data = preload("res://scripts/core/data.gd")
 const Template = preload("res://scripts/building/template.gd")
 const SiteFinder = preload("res://scripts/building/site_finder.gd")
@@ -28,6 +29,16 @@ static func arrange(main: Node3D, shot: Node, scenario: String) -> void:
 			main.world_view.remesh_now()
 			CaptureArchitecture._look(main, middle / maxf(count, 1.0) + Vector3(3.0, 1.0, 3.0), 40.0, -0.7, 30.0)
 			print("HALLS compound=%d %s" % [count, str(_functions(sim))])
+		"halls_cutaway":
+			# The renovated hall with its roof on, the overlook's crosshair on the
+			# roof: the cutaway (main._update_cutaway) opens it.
+			var hall: Dictionary = CaptureArchitecture._stamp(sim, "village_hall")
+			var plan: Dictionary = Renovations.option(sim, 1, "lecture_hall")
+			for entry in plan.get("order", []):
+				sim.set_block(entry[0], entry[1], entry[2], "capture")
+			main.world_view.remesh_now()
+			CaptureArchitecture._look(main, Vector3(hall.get("origin", Vector3i.ZERO)) + Vector3(3.5, 4.0, 3.0), 16.0, -1.0, 20.0)
+			print("HALLS cutaway %s" % str(_functions(sim)))
 		"halls_renovation", "halls_renovation_before":
 			var choice: Dictionary = CaptureArchitecture._stamp(sim, "village_hall")
 			if scenario == "halls_renovation":

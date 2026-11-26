@@ -389,6 +389,7 @@ func _process(_delta: float) -> void:
 		rig.set_hour(hour)
 	avatar.camera_yaw = camera_rig.yaw
 	overlays.update_avatar(avatar.global_position)
+	_update_cutaway()
 	if audio != null:
 		audio.listener = avatar.global_position
 	_sync_zone()
@@ -651,3 +652,48 @@ func _close_library() -> void:
 	camera_rig.set_process_unhandled_input(true)
 	camera_rig.input_enabled = true
 	MouseCapture.set_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+## The overlook looks into roofed halls: when its crosshair rests on a roof
+## with an indoor floor under it, the roof and the walls' upper courses there
+## are left out so the furniture shows; otherwise nothing is cut.
+func _update_cutaway() -> void:
+	if world_view == null or builder == null:
+		return
+	var hit: Dictionary = builder.target if builder.target is Dictionary else {}
+	if not camera_rig.overlook or hit.is_empty() or not bool(hit.get("hit", false)):
+		world_view.set_cutaway(Vector3.ZERO, 0.0, 0.0)
+		return
+	var roof_bottom: int = _roof_over_room(hit.cell)
+	if roof_bottom == NO_ROOF:
+		world_view.set_cutaway(Vector3.ZERO, 0.0, 0.0)
+		return
+	world_view.set_cutaway(Vector3(hit.cell) + Vector3(0.5, 0.0, 0.5), CUTAWAY_RADIUS, float(roof_bottom) + 0.02)
+
+
+const NO_ROOF: int = -100000
+## How far the cutaway reaches round the crosshair.
+const CUTAWAY_RADIUS: float = 7.0
+
+
+## The underside of the roof that `cell` is part of when it covers a room: the
+## lowest solid block going down from `cell`, with air under it and then a
+## floor, all within eight blocks; NO_ROOF otherwise. Everything from that
+## height up is cut, so the walls and what stands inside show.
+func _roof_over_room(cell: Vector3i) -> int:
+	var voxels: RefCounted = sim.voxels
+	var roof_bottom: int = cell.y
+	var found_air: bool = false
+	for step in range(1, 9):
+		var probe := Vector3i(cell.x, cell.y - step, cell.z)
+		if not voxels.in_bounds(probe):
+			return NO_ROOF
+		var solid: bool = voxels.is_solid(probe)
+		if not found_air:
+			if solid:
+				roof_bottom = probe.y
+			else:
+				found_air = true
+		elif solid:
+			return roof_bottom
+	return NO_ROOF

@@ -12,6 +12,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (cut_away(world_pos)) {
+		discard;
+	}
 	vec4 texel = sample_atlas(UV);
 	vec3 albedo = snowed(painted(texel.rgb * COLOR.rgb, world_pos, world_normal), world_pos, world_normal);
 	float view_distance = length(VERTEX);

@@ -23,6 +23,16 @@ uniform float snow_cover = 0.0;
 uniform vec4 snowless_tiles = vec4(-1.0);
 // Weak GPUs: one noise layer for the colour wash instead of three.
 uniform bool cheap_wash = false;
+// The overlook's cutaway into a roofed hall: inside `cut_radius` of `cut_center`
+// (on the ground plane) everything above `cut_height` is left out, so the
+// furniture under the roof shows. A radius of 0 turns it off.
+uniform vec3 cut_center = vec3(0.0);
+uniform float cut_radius = 0.0;
+uniform float cut_height = 0.0;
+
+bool cut_away(vec3 world_pos) {
+	return cut_radius > 0.0 && world_pos.y > cut_height && distance(world_pos.xz, cut_center.xz) < cut_radius;
+}
 
 float hash3(vec3 p) {
 	p = fract(p * vec3(443.897, 441.423, 437.195));

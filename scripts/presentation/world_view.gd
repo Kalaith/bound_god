@@ -53,6 +53,15 @@ func set_cheap_wash(cheap: bool) -> void:
 		material.set_shader_parameter("cheap_wash", cheap)
 
 
+## Opens a roofed hall to the overlook: blocks above `height` within `radius`
+## of `center` are not drawn (a radius of 0 closes it again).
+func set_cutaway(center: Vector3, radius: float, height: float) -> void:
+	for material in _materials:
+		material.set_shader_parameter("cut_center", center)
+		material.set_shader_parameter("cut_radius", radius)
+		material.set_shader_parameter("cut_height", height)
+
+
 ## Snow lying on the ground and roofs (0 to 1), for the weather view.
 func set_snow(amount: float) -> void:
 	for material in _materials:

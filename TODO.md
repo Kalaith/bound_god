@@ -56,8 +56,6 @@ exits, then time. All on seed 11. (The first-winter starvation is fixed.)
 
 ## 4. Presentation
 
-- [ ] **Hall roofs hide their furniture** from the overlook. Add a cutaway
-  when the camera looks into a roofed function building.
 - [ ] **Snow cover is estimated, not simulated.** Either simulate cover per
   column cheaply or keep the estimate and make it agree with the weather a
   save reloads into.
