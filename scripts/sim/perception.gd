@@ -17,7 +17,9 @@ static func sight_radius(sim: RefCounted, cell: Vector3i = Vector3i(-1, -1, -1))
 
 
 static func _distance(a: Vector3i, b: Vector3i) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length() + absf(a.y - b.y) * 0.5
+	var dx: float = float(a.x - b.x)
+	var dz: float = float(a.z - b.z)
+	return sqrt(dx * dx + dz * dz) + absf(float(a.y - b.y)) * 0.5
 
 
 static func _sites(sim: RefCounted, agent: RefCounted, radius: float) -> void:
@@ -38,14 +40,28 @@ static func _sites(sim: RefCounted, agent: RefCounted, radius: float) -> void:
 		agent.beliefs.forget_site(id)
 
 
+## Every PEOPLE_EVERY-th perception (staggered by id), with that many times the
+## gain: walking the people in sight each time was a third of perception's
+## cost at sixty people, for a slow drift that averages out the same.
+const PEOPLE_EVERY: int = 4
+
+
 static func _people(sim: RefCounted, agent: RefCounted, radius: float) -> void:
-	var interval: float = Balance.number("agents.perception_interval")
-	var familiarity: float = sim.calendar.per_tick(Balance.number("social.proximity_familiarity_per_day")) * interval
-	var shared: float = sim.calendar.per_tick(Balance.number("social.shared_work_opinion_per_day")) * interval
+	var interval: int = Balance.integer("agents.perception_interval")
+	if ((sim.calendar.tick + agent.id) / interval + agent.id) % PEOPLE_EVERY != 0:
+		return
+	var span: float = float(interval * PEOPLE_EVERY)
+	var familiarity: float = sim.calendar.per_tick(Balance.number("social.proximity_familiarity_per_day")) * span
+	var shared: float = sim.calendar.per_tick(Balance.number("social.shared_work_opinion_per_day")) * span
 	var goal: Dictionary = agent.current_goal()
 	var my_key: int = Goals.key(goal) if not goal.is_empty() and not Goals.work_type(goal).is_empty() else -1
 	# Everyone at the same work: the pursuit index, not a goal per person.
-	var fellows: Array = sim.pursuers(my_key) if my_key >= 0 else []
+	# As a set: with most of a village at the same work, searching the list for
+	# each person seen made this the costliest part of perception.
+	var fellows: Dictionary = {}
+	if my_key >= 0:
+		for fellow_id in sim.pursuers(my_key):
+			fellows[fellow_id] = true
 	for other_id in sim.spatial.near("agents", agent.cell, radius):
 		if other_id == agent.id:
 			continue
@@ -54,7 +70,7 @@ static func _people(sim: RefCounted, agent: RefCounted, radius: float) -> void:
 			continue
 		var relation: Dictionary = agent.beliefs.relation(other_id)
 		relation.familiarity = minf(float(relation.familiarity) + familiarity, 100.0)
-		if not fellows.is_empty() and fellows.has(other_id):
+		if fellows.has(other_id):
 			Beliefs.change_opinion(relation, shared)
 
 
