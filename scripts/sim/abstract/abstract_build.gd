@@ -9,6 +9,7 @@ extends RefCounted
 ## time, spending the materials. Blocks reach the world when a site is
 ## finished (then the same completion as a builder's last block) or when the
 ## valley materialises.
+const Homes = preload("res://scripts/sim/homes.gd")
 const Crafts = preload("res://scripts/sim/crafts.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Registry = preload("res://scripts/world/block_registry.gd")
@@ -180,6 +181,9 @@ static func day(sim: RefCounted, id: int, record: Dictionary) -> void:
 			var days: float = minf(5.0 * pow(2.0, int(failed[1])), 160.0)
 			tried[design.id] = [sim.calendar.tick + sim.calendar.ticks_for_days(days), int(failed[1]) + 1, ground[0], ground[1], ground[2]]
 			settlement["no_site"] = tried
+			# A home that has nowhere to stand: the homeless try a free bed elsewhere.
+			if str(want[1]) == "home" and want.size() > 2 and int(want[2]) >= 0:
+				Homes.settle_elsewhere(sim, sim.agents[int(want[2])])
 			continue
 		tried.erase(design.id)
 		_mark(sim, id, design, choice, want)

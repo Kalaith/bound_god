@@ -4,6 +4,7 @@ extends RefCounted
 ## together, and, while the valley is abstract (no one walks to a bed), the
 ## homeless take the free beds of their own settlement.
 const Mind = preload("res://scripts/agents/mind.gd")
+const Balance = preload("res://addons/hatchery/core/balance.gd")
 
 
 ## Beds a dwelling's residents fill: a couple living there fills one.
@@ -26,6 +27,43 @@ static func has_room(sim: RefCounted, entry: Dictionary, agent: RefCounted) -> b
 	if agent.partner >= 0 and entry.residents.has(agent.partner):
 		return true
 	return int(entry.capacity.get("beds", 0)) - beds_used(sim, entry) > 0
+
+
+## When their own settlement has no room left to build a home (its site
+## search came up empty and its area can grow no wider), a homeless person
+## takes a free bed in the nearest other settlement and joins it, bringing a
+## homeless partner. True if they found one. A settlement still growing keeps
+## its homeless: a wider area may make room.
+static func settle_elsewhere(sim: RefCounted, agent: RefCounted) -> bool:
+	if agent == null or not agent.is_present() or agent.home >= 0 or agent.is_child:
+		return false
+	var own: Dictionary = sim.settlements.get_settlement(agent.settlement_id)
+	if not own.is_empty() and float(own.radius) < Balance.number("settlements.max_radius"):
+		return false
+	var from: Vector3i = own.center if not own.is_empty() else agent.cell
+	var best: Dictionary = {}
+	var best_distance: float = INF
+	for entry in sim.structures.built():
+		if not entry.functions.has("dwelling") or not has_room(sim, entry, agent):
+			continue
+		var place: int = sim.settlements.at_cell(entry.anchor)
+		if place < 0 or place == agent.settlement_id:
+			continue
+		var distance: float = Vector2(entry.anchor.x - from.x, entry.anchor.z - from.z).length()
+		if distance < best_distance:
+			best_distance = distance
+			best = entry
+	if best.is_empty():
+		return false
+	var place: int = sim.settlements.at_cell(best.anchor)
+	sim.settlements.join(agent, place)
+	sim.set_home(agent, int(best.id))
+	if agent.partner >= 0:
+		var partner: RefCounted = sim.agents[agent.partner]
+		if partner.is_present() and partner.home < 0:
+			sim.settlements.join(partner, place)
+			sim.set_home(partner, int(best.id))
+	return true
 
 
 ## Beds no one sleeps in.

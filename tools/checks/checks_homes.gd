@@ -121,3 +121,48 @@ func check_the_dead_are_not_counted_homeless():
 	if after < before - 0.001:
 		return "the dead still weigh on the migrants' choice (%.2f before, %.2f after)" % [before, after]
 	return ""
+
+
+## When their settlement, grown to its widest, has no room left to build a
+## home, the homeless take
+## a free bed in another settlement and join it, bringing a homeless partner;
+## with no free bed elsewhere, or while it can still grow, they stay.
+func check_the_homeless_settle_elsewhere_when_there_is_no_room_to_build():
+	var made: Array = _hollow(3)
+	var sim: RefCounted = made[0]
+	var people: Array = made[1]
+	var other: int = -1
+	for id in sim.settlements.ids():
+		if id != 1:
+			other = id
+			break
+	if other < 0:
+		return "the valley has only one settlement"
+	var a: RefCounted = people[0]
+	var b: RefCounted = people[1]
+	_pair(sim, a, b)
+	for agent in [a, b]:
+		if agent.home >= 0:
+			sim.set_home(agent, -1)
+	# Nothing free elsewhere yet: they stay.
+	var free_elsewhere: bool = false
+	for entry in sim.structures.built():
+		var place: int = sim.settlements.at_cell(entry.anchor)
+		if entry.functions.has("dwelling") and place >= 0 and place != 1 and Homes.free_beds(sim, entry) > 0:
+			free_elsewhere = true
+	if not free_elsewhere and Homes.settle_elsewhere(sim, a):
+		return "someone settled elsewhere with no free bed anywhere"
+	Build.stamp(sim, other, "timber_cottage")
+	# While their own settlement can still grow wider, they wait for room.
+	if Homes.settle_elsewhere(sim, a):
+		return "someone left a settlement that could still grow"
+	sim.settlements.entries[1].radius = 40.0
+	if not Homes.settle_elsewhere(sim, a):
+		return "a free cottage in settlement %d was not taken" % other
+	if a.settlement_id != other or a.home < 0:
+		return "they did not join settlement %d with a home (settlement %d, home %d)" % [other, a.settlement_id, a.home]
+	if b.settlement_id != other or b.home != a.home:
+		return "the homeless partner did not come along"
+	if sim.settlements.entries[1].residents.has(a.id) or not sim.settlements.entries[other].residents.has(a.id):
+		return "the settlements' lists did not follow the move"
+	return ""

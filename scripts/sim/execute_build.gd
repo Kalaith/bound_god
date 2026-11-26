@@ -1,6 +1,7 @@
 extends RefCounted
 ## Building steps: marking a site, delivering materials, placing blocks one
 ## at a time (walking between them), and repairing a known building.
+const Homes = preload("res://scripts/sim/homes.gd")
 const WorkPace = preload("res://scripts/sim/work_pace.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Plans = preload("res://scripts/agents/plans.gd")
@@ -90,6 +91,9 @@ static func _search_site(sim: RefCounted, agent: RefCounted, step: Dictionary) -
 	if choice.is_empty():
 		# Nowhere fits today; the settlement will not search again until tomorrow.
 		sim.settlement_life.no_site_until["%d:%s" % [agent.settlement_id, design.id]] = sim.calendar.tick + sim.calendar.ticks_per_day
+		# A home that has nowhere to stand: the homeless try a free bed elsewhere.
+		if str(step.get("purpose", "")) == "home":
+			Homes.settle_elsewhere(sim, agent)
 		return Fail.NO_SITE
 	sim.effects.action("mark_site", agent.id, {"template_id": design.id, "origin": choice.origin, "rotation": choice.rotation,
 		"order": choice.order, "purpose": step.purpose})

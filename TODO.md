@@ -40,9 +40,6 @@ exits, then time. All on seed 11. (The first-winter starvation is fixed.)
   save end at the birth cap (60) with 41 in Core Formation and no children.
   Give turnover a lever (departures to branches, a cap share kept for
   births) and check it over generations.
-- [ ] **Three homeless at the largest radius.** Tree Hollow at radius 40
-  finds no site for its last homeless. Let the site finder fall back to a
-  smaller design or a second storey, or let them join another settlement.
 ## 3. Performance
 
 - [ ] **Sim cost is 14.8 ms a tick at 60 people** (4 ms budget; 10x runs at
