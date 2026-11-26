@@ -43,9 +43,6 @@ exits, then time. All on seed 11. (The first-winter starvation is fixed.)
 - [ ] **Three homeless at the largest radius.** Tree Hollow at radius 40
   finds no site for its last homeless. Let the site finder fall back to a
   smaller design or a second storey, or let them join another settlement.
-- [ ] **Mental breaks run high** in large settlements (over 100 in 45 days,
-  mostly hunger and insults). Find the dominant cause with a probe and tune
-  it in `data/`, keeping breaks visible but rare.
 ## 3. Performance
 
 - [ ] **Sim cost is 14.8 ms a tick at 60 people** (4 ms budget; 10x runs at
