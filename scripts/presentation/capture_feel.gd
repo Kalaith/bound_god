@@ -6,6 +6,7 @@ extends RefCounted
 ## shrine menu), `feel_scale` (150 % interface on the settlement panel) and
 ## `feel_pad_tour` (each screen opened, its focus and the pad's back button
 ## checked, printed).
+const InputFeed = preload("res://addons/hatchery/testing/input_feed.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 
@@ -73,11 +74,9 @@ static func _pad_tour(main: Node3D) -> void:
 		var screen: Control = main.screens.topmost()
 		var owner: Control = main.get_viewport().gui_get_focus_owner()
 		var focused: bool = screen != null and owner != null and screen.is_ancestor_of(owner)
-		var back := InputEventJoypadButton.new()
-		back.button_index = JOY_BUTTON_B
-		back.pressed = true
-		Input.parse_input_event(back)
+		InputFeed.send(InputFeed.pad_button(JOY_BUTTON_B, true))
 		for i in range(3):
 			await main.get_tree().process_frame
+		InputFeed.send(InputFeed.pad_button(JOY_BUTTON_B, false))
 		var closed: bool = screen != null and not screen.visible
 		print("PAD %s focus=%s back_closes=%s" % [tour[0], focused, closed])
