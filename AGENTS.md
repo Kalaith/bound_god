@@ -92,6 +92,7 @@ Identical in every WebHatchery Godot project's AGENTS.md; change all together. P
 - No `tests/` directory, frameworks or addons. Any automated checks are headless scripts in `tools/`, kept out of the export.
 - Checks don't gate commits. At a major feature or milestone, run all checks (plus `--headless --editor --quit`) and fix findings.
 - Headless checks can't verify visuals, audio, input or feel: run the game and look. State plainly what was and wasn't checked.
+- Run headless checks with the console executable and `--headless`: in PowerShell `$godot = 'C:\Program Files\Godot\Godot_v4.7.2-stable_win64_console.exe'` then `& $godot --headless --path . --script res://tools/sim_checks.gd`; in bash `"/c/Program Files/Godot/Godot_v4.7.2-stable_win64_console.exe" --headless --path . --script ...`. Never a bare `godot` (not on PATH) or `powershell -File Run.ps1 -GameArgs ...` from bash: that drops `--headless` and opens a game window the user must close. Output that stops after the Godot banner means a window opened: stop, don't retry the same way.
 
 ### Verification images
 
