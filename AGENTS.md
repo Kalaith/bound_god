@@ -4,7 +4,7 @@ A third-person voxel game: the player is the spirit of a sacred tree guarding a 
 
 - **Read first:** `README.md`, `docs/GAME_DESIGN.md`, `docs/PROGRESS.md`.
 - **Look up when relevant:** `docs/PROJECT_NOTES.md` (invariants, layout, checks, analytics).
-- **Screen resolution:** 1920x1080, and readable down to 1280x720. Compatibility renderer.
+- **Screen resolution:** 1920x1080. Compatibility renderer.
 
 ## Shared WebHatchery Godot standards
 
