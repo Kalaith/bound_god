@@ -60,23 +60,15 @@ exits, then time. All on seed 11. (The first-winter starvation is fixed.)
 
 ## Screen fit: a real 1920x1080 layout (from spiritwright, 18 Nov 2026)
 
-Spiritwright (commit `4a335a1`) now lays out at 1920x1080 on a 1080p screen
-instead of stretching a 1280x720 layout by 1.5x, so bigger screens show more
-room, not bigger text. How it works: `project.godot` has a 1920x1080 viewport
-with `stretch/mode="canvas_items"` and `stretch/aspect="expand"`, and
-`scripts/ui/screen_fit.gd` (started from `main.gd`'s `_ready` with
-`ScreenFit.watch(get_tree().root)`) sets `root.content_scale_size` on every
-resize. Windows between 1280x720 and 1920x1080 get one layout unit per
-pixel. Larger screens are scaled up so the layout stays at least 1920x1080
-(4K doubles), and smaller ones are shrunk to a 1280x720 layout. The Interface
-size setting (`content_scale_factor`) still multiplies on top. Use the
-toolkit's `res://addons/hatchery/settings/screen_fit.gd` (it also handles
-high-DPI screens and takes the smallest layout as an argument) rather than
-copying spiritwright's file.
+The layout is 1920x1080: `project.godot` has a 1920x1080 viewport with
+`stretch/mode="canvas_items"` and `stretch/aspect="expand"`, and the toolkit's
+`res://addons/hatchery/settings/screen_fit.gd` fits it to whatever window the
+player has. Design and check at 1920x1080 only. The Interface size setting
+(`content_scale_factor`) multiplies on top.
 
 - [ ] Capture every screen (title, settings, the main play screen and each
-  panel/overlay) at 1920x1080 and look at them: nothing pinned to the old
-  1280 edge, no panel left skinny in the middle of the layout, no text
+  panel/overlay) at 1920x1080 and look at them: nothing stuck at an
+  old, narrower edge, no panel left skinny in the middle of the layout, no text
   overlapping. Screen fit is mounted and the play screen and the 1.5x
   interface scale are checked (18 Nov).
 

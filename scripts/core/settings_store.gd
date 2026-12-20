@@ -75,7 +75,7 @@ func apply_all(_tree: SceneTree) -> void:
 	StyleScript.reduce_motion = bool(values.reduce_motion)
 	Display.set_ui_scale(_tree, ui_scale())
 	if _tree != null:
-		# The layout follows the window: one unit a pixel from 1280x720 to
+		# The layout follows the window: one unit a pixel up to
 		# 1920x1080, scaled past that (a fresh watch replaces the old one).
 		ScreenFit.watch(_tree.root)
 		Quality.apply(str(values.quality), _tree.root)

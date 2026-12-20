@@ -131,7 +131,7 @@ func _layout() -> void:
 	_selected_name.size = Vector2(600, 30)
 	_message.position = Vector2(view.x * 0.5 - 500, view.y - 182)
 	_message.size = Vector2(1000, 32)
-	# Bottom-left, clear of the centred hotbar even at 1280x720; it grows up.
+	# Bottom-left, clear of the centred hotbar even in a small window; it grows up.
 	_hint.offset_left = 20.0
 	_hint.offset_right = 20.0 + minf(520.0, (view.x - 9 * 82) * 0.5 - 40.0)
 	_hint.offset_bottom = -14.0
