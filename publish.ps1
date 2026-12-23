@@ -8,6 +8,7 @@ param(
     [switch]$Preview,
     [Alias('p')][switch]$Production,
     [switch]$FTP,
+    [switch]$Windows,
     [switch]$BuildOnly,
     [switch]$SkipBuild,
     [switch]$DryRun,
@@ -21,14 +22,19 @@ if (-not $ProjectDir) { $ProjectDir = $PSScriptRoot }
 if (-not $ToolkitDir) { $ToolkitDir = Join-Path $PSScriptRoot '..\godot_toolkit' }
 . (Join-Path $ToolkitDir 'publishing/Publisher.ps1')
 if ($Help) {
-    Write-Host 'publish.ps1 [-Preview | -Production (-p) | -FTP] [-BuildOnly] [-SkipBuild] [-DryRun] [-GodotExe path] [-EnvFile path] [-DeployRoot path] [-ProjectDir path] [-ToolkitDir path]'
-    Write-Host 'Default: export every target in publish.json and copy to PREVIEW_ROOT/games/<slug>. -FTP also deploys local production. -DryRun makes no changes.'
+    Write-Host 'publish.ps1 [-Preview | -Production (-p) | -FTP] [-Windows] [-BuildOnly] [-SkipBuild] [-DryRun] [-GodotExe path] [-EnvFile path] [-DeployRoot path] [-ProjectDir path] [-ToolkitDir path]'
+    Write-Host 'Default: export the web build only and copy to PREVIEW_ROOT/games/<slug>. -Windows also builds and deploys the Windows ZIP. -SkipBuild reuses the latest build with whatever it holds. -FTP also deploys local production. -DryRun makes no changes.'
     return
 }
 if ($Preview -and ($Production -or $FTP)) { throw '-Preview cannot be combined with -Production or -FTP.' }
 if ($BuildOnly -and ($Preview -or $Production -or $FTP -or $DeployRoot)) { throw '-BuildOnly cannot select a deployment target.' }
 if ($BuildOnly -and $SkipBuild) { throw '-BuildOnly and -SkipBuild are mutually exclusive.' }
 $info = Get-PublishProject $ProjectDir
+if ($SkipBuild) {
+    $build = Read-PublishBuild $info
+    if ($Windows -and 'windows' -notin $build.Targets) { throw 'The latest build has no Windows export. Run again with -Windows and without -SkipBuild.' }
+    $targets = @($build.Targets)
+} else { $targets = @(Get-PublishBuildTargets $info -Windows:$Windows) }
 $settings = Read-PublishEnvironment $EnvFile
 if ($FTP) { $Production = $true }
 if (-not $BuildOnly) {
@@ -45,17 +51,17 @@ if (-not $BuildOnly) {
     }
 }
 if ($DryRun) {
-    $exports = ($info.Targets | ForEach-Object { if ($_ -eq 'web') { 'Web' } else { 'Windows Desktop' } }) -join ' and '
-    Write-Host "[dry-run] $(if ($SkipBuild) { 'Validate existing build' } else { "Export $exports" }) for $($info.Slug) ($($info.Exe))"
+    $exports = ($targets | ForEach-Object { if ($_ -eq 'web') { 'Web' } else { 'Windows Desktop' } }) -join ' and '
+    Write-Host "[dry-run] $(if ($SkipBuild) { "Reuse existing $exports build" } else { "Export $exports" }) for $($info.Slug) ($($info.Exe))"
     if (-not $BuildOnly) {
-        $site = if ($info.Web) { 'verified web files, Apache headers and the Windows ZIP' } else { 'the verified Windows ZIP and a generated download page' }
+        $site = if ($info.Web) { "verified web files$(if ('windows' -in $targets) { ', Apache headers and the Windows ZIP' } else { ' and Apache headers' })" } else { 'the verified Windows ZIP and a generated download page' }
         Write-Host "[dry-run] Copy $site to the destination."
     }
     if ($FTP) { Write-Host '[dry-run] Upload only this game directory; publish index.html last.' }
     if (-not $BuildOnly) { Write-Host "[dry-run] Record $($info.Slug) deployment in Project Roost for $(if ($Production) { 'production' } else { 'preview' })." }
     return
 }
-if ($SkipBuild) { $build = Read-PublishBuild $info } else { $build = New-PublishBuild $info $GodotExe }
+if (-not $SkipBuild) { $build = New-PublishBuild $info $GodotExe -Windows:$Windows }
 if ($BuildOnly) { Write-Host "Build ready: $($build.Directory)"; return }
 Copy-PublishWebsite $build $info $destination
 if ($FTP) { Send-PublishWebsite $build $info $ftpConfig }

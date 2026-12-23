@@ -18,7 +18,7 @@ if (-not $ToolkitDir) { $ToolkitDir = Join-Path $PSScriptRoot '..\godot_toolkit'
 . (Join-Path $ToolkitDir 'publishing/Publisher.ps1')
 if ($Help) {
     Write-Host 'publish-itch.ps1 [-Channel all|html5|windows] [-Preview | -Status | -DryRun] [-ButlerPath path] [-UserVersion version] [-ProjectDir path] [-ToolkitDir path]'
-    Write-Host 'Run publish.ps1 -BuildOnly first. Default pushes every channel this game builds. Preview compares with itch; DryRun is offline and writes nothing.'
+    Write-Host 'Run publish.ps1 -BuildOnly first (add -Windows for the windows channel). Default pushes every channel the latest build holds. Preview compares with itch; DryRun is offline and writes nothing.'
     return
 }
 if (@(@($Preview, $Status, $DryRun) | Where-Object { $_ }).Count -gt 1) { throw 'Choose only one of -Preview, -Status or -DryRun.' }

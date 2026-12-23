@@ -93,7 +93,7 @@ Visual changes are verified with in-game captures written to `docs/verification/
 
 ### Building and publishing
 
-`publish.ps1` (the shared toolkit publisher) exports the Windows build and deploys it with a download page; `-BuildOnly` only builds and `-DryRun` changes nothing. `publish-itch.ps1` pushes the last build to itch. Exports need the standard (non-mono) Godot 4.7.2 console editor that matches the installed export templates.
+`publish.ps1` (the shared toolkit publisher) exports the web build and deploys it; `-Windows` adds the Windows build and its ZIP; `-BuildOnly` only builds and `-DryRun` changes nothing. `publish-itch.ps1` pushes the last build to itch. Exports need the standard (non-mono) Godot 4.7.2 console editor that matches the installed export templates.
 
 ## How it is built
 
