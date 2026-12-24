@@ -24,6 +24,9 @@ void fragment() {
 }
 """
 
+## Shared, so it is compiled once however often the valley is opened.
+static var _boundary: Shader
+
 var wall := MeshInstance3D.new()
 var ring := MeshInstance3D.new()
 var roots := MeshInstance3D.new()
@@ -33,9 +36,10 @@ var _radius: float = -1.0
 
 
 func _ready() -> void:
-	var shader := Shader.new()
-	shader.code = BOUNDARY_SHADER
-	_wall_material.shader = shader
+	if _boundary == null:
+		_boundary = Shader.new()
+		_boundary.code = BOUNDARY_SHADER
+	_wall_material.shader = _boundary
 	wall.material_override = _wall_material
 	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(wall)

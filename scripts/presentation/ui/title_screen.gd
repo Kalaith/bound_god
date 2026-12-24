@@ -15,6 +15,7 @@ const SettingsScreen = preload("res://scripts/presentation/ui/settings_screen.gd
 const PageScreen = preload("res://scripts/presentation/ui/page_screen.gd")
 const CreditsText = preload("res://scripts/presentation/ui/credits_text.gd")
 const Smoke = preload("res://scripts/presentation/smoke.gd")
+const Warmup = preload("res://scripts/presentation/warmup.gd")
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 
@@ -54,6 +55,8 @@ func _ready() -> void:
 		_start_capture(request)
 	elif errors.is_empty():
 		new_button.grab_focus()
+		if Warmup.wanted():
+			add_child(Warmup.new())
 
 
 func _build() -> void:

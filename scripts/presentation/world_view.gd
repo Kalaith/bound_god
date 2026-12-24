@@ -4,11 +4,15 @@ extends Node3D
 ## thread, within a small time budget a frame, so block edits show within a frame.
 const Mesher = preload("res://scripts/world/chunk_mesher.gd")
 const Registry = preload("res://scripts/world/block_registry.gd")
-const OPAQUE_SHADER = preload("res://assets/shaders/voxel_opaque.gdshader")
-const CUTOUT_SHADER = preload("res://assets/shaders/voxel_cutout.gdshader")
+const SOLID_SHADER = preload("res://assets/shaders/voxel_solid.gdshader")
 const WATER_SHADER = preload("res://assets/shaders/voxel_water.gdshader")
 
 const WORLD_LAYER: int = 2
+## How far round the god the ground is ready before the valley first shows,
+## where there are no threads to mesh it all, and how long each frame then
+## spends on the rest.
+const NEAR: float = 56.0
+const OPENING_USEC: int = 10000
 
 var world: RefCounted
 ## Dirty chunks re-mesh on the main thread (web builds may have no worker
@@ -17,34 +21,41 @@ var budget_usec: int = 3000
 var chunk_nodes: Dictionary = {}
 var _queue: Array = []
 var _queued: Dictionary = {}
+## Distant chunks still to come after opening without threads.
+var _far_left: int = 0
 var _results: Dictionary = {}
 var _mutex := Mutex.new()
 var _materials: Array = []
 
 
 func _ready() -> void:
+	for index in range(3):
+		_materials.append(material(index))
+
+
+## The material of a mesh surface (0 cubes, 1 foliage, 2 water).
+static func material(index: int) -> ShaderMaterial:
 	var atlas: Texture2D = load("res://assets/blocks_atlas.png")
 	Registry.build()
 	var tiles := Vector2(Registry.atlas_size)
-	var glow_leaves: Vector2i = Registry.tiles[Registry.id("sacred_leaves")][0]
-	var glow_bark: Vector2i = Registry.tiles[Registry.id("sacred_tree")][0]
 	# The frost lotus's growth stages sit side by side on one atlas row.
 	var lotus: Array = Registry.stage_tiles.get(Registry.id("frost_lotus"), [])
 	var snowless := Vector4(-1, -1, -1, -1)
 	if not lotus.is_empty():
 		snowless = Vector4(lotus[0].x, lotus[0].y, lotus[lotus.size() - 1].x, lotus[0].y)
-	for shader in [OPAQUE_SHADER, CUTOUT_SHADER, WATER_SHADER]:
-		var material := ShaderMaterial.new()
-		material.shader = shader
-		material.set_shader_parameter("atlas", atlas)
-		material.set_shader_parameter("atlas_tiles", tiles)
-		material.set_shader_parameter("tile_pixels", float(atlas.get_width()) / tiles.x)
-		material.set_shader_parameter("glow_tile_a", Vector2(glow_leaves))
-		material.set_shader_parameter("glow_tile_b", Vector2(glow_bark))
-		material.set_shader_parameter("snowless_tiles", snowless)
-		_materials.append(material)
-	# Foliage varies more from block to block, like dabs of a loaded brush.
-	_materials[1].set_shader_parameter("block_variation", 0.08)
+	var made := ShaderMaterial.new()
+	made.shader = [SOLID_SHADER, SOLID_SHADER, WATER_SHADER][index]
+	made.set_shader_parameter("atlas", atlas)
+	made.set_shader_parameter("atlas_tiles", tiles)
+	made.set_shader_parameter("tile_pixels", float(atlas.get_width()) / tiles.x)
+	made.set_shader_parameter("glow_tile_a", Vector2(Registry.tiles[Registry.id("sacred_leaves")][0]))
+	made.set_shader_parameter("glow_tile_b", Vector2(Registry.tiles[Registry.id("sacred_tree")][0]))
+	made.set_shader_parameter("snowless_tiles", snowless)
+	if index == 1:
+		made.set_shader_parameter("foliage", true)
+		# Foliage varies more from block to block, like dabs of a loaded brush.
+		made.set_shader_parameter("block_variation", 0.08)
+	return made
 
 
 ## Quality tiers swap the paint wash for a cheaper one-layer version.
@@ -68,8 +79,10 @@ func set_snow(amount: float) -> void:
 		material.set_shader_parameter("snow_cover", amount)
 
 
-## Mesh every chunk using worker threads; blocks until done.
-func build_all(target: RefCounted) -> void:
+## Mesh every chunk using worker threads; blocks until done. Without threads
+## (a browser) only the chunks within NEAR of `focus` are meshed before the
+## valley shows; the rest follow over the next frames, nearest first.
+func build_all(target: RefCounted, focus: Vector3) -> void:
 	world = target
 	Mesher.prepare()
 	var all: Array = []
@@ -77,6 +90,9 @@ func build_all(target: RefCounted) -> void:
 		for cz in range(world.chunks.z):
 			for cx in range(world.chunks.x):
 				all.append(Vector3i(cx, cy, cz))
+	if not OS.has_feature("threads"):
+		_build_near(all, focus)
+		return
 	_results.clear()
 	var task: int = WorkerThreadPool.add_group_task(func(index: int) -> void:
 		var data: Dictionary = Mesher.build(world, all[index])
@@ -90,6 +106,22 @@ func build_all(target: RefCounted) -> void:
 	world.take_dirty_chunks()
 
 
+func _build_near(all: Array, focus: Vector3) -> void:
+	var ranked: Array = []
+	for chunk in all:
+		var middle: Vector3 = Vector3(chunk * 16) + Vector3(8, 8, 8)
+		ranked.append([Vector2(middle.x - focus.x, middle.z - focus.z).length(), chunk.y, chunk.z, chunk.x, chunk])
+	ranked.sort()
+	world.take_dirty_chunks()
+	for entry in ranked:
+		if float(entry[0]) <= NEAR:
+			_apply(entry[4], Mesher.build(world, entry[4]))
+		else:
+			_queued[entry[4]] = true
+			_queue.append(entry[4])
+	_far_left = _queue.size()
+
+
 func _process(_delta: float) -> void:
 	if world == null:
 		return
@@ -97,12 +129,14 @@ func _process(_delta: float) -> void:
 		if not _queued.has(chunk):
 			_queued[chunk] = true
 			_queue.append(chunk)
+	var budget: int = OPENING_USEC if _far_left > 0 else budget_usec
 	var started: int = Time.get_ticks_usec()
 	while not _queue.is_empty():
 		var chunk: Vector3i = _queue.pop_front()
 		_queued.erase(chunk)
 		_apply(chunk, Mesher.build(world, chunk))
-		if Time.get_ticks_usec() - started > budget_usec:
+		_far_left -= 1
+		if Time.get_ticks_usec() - started > budget:
 			break
 
 

@@ -148,7 +148,7 @@ func _start() -> void:
 	add_child(driver)
 	world_view = WorldView.new()
 	add_child(world_view)
-	world_view.build_all(sim.voxels)
+	world_view.build_all(sim.voxels, sim.zone_center())
 	print("valley: generated in %d ms, meshed in %d ms" % [generated - started, Time.get_ticks_msec() - generated])
 	overlays = Overlays.new()
 	add_child(overlays)

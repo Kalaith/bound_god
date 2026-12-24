@@ -8,6 +8,8 @@ const Style = preload("res://scripts/presentation/ui/style.gd")
 const Quality = preload("res://scripts/presentation/quality.gd")
 const RAIN_COLOUR := Color(0.82, 0.88, 0.96, 0.7)
 const SNOW_COLOUR := Color(0.97, 0.97, 1.0, 0.9)
+const RAIN_COUNT: int = 1600
+const SNOW_COUNT: int = 1400
 ## Greying of the sky by kind of weather.
 const DIM: Dictionary = {"clear": 0.0, "overcast": 0.45, "rain": 0.65, "thunderstorm": 0.95, "snow": 0.55}
 ## Snow settling and melting, per in-game hour.
@@ -24,21 +26,25 @@ var dim: float = 0.0
 var cover: float = 0.0
 var _flash: float = 0.0
 var _next_flash: float = 3.0
-var _rain: GPUParticles3D
-var _snow: GPUParticles3D
+## On the CPU: a GPU particle shader stops a browser for seconds to compile.
+var _rain: CPUParticles3D
+var _snow: CPUParticles3D
+## The quality tier's share of particles now in the air.
+var _share: float = 1.0
 var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	_rng.seed = 2024
-	_rain = _particles(1600, 0.7, Vector3(0, -20.0, 0), 16.0, Vector3(22, 1, 22), _streak(), 0.0)
-	_snow = _particles(1400, 9.0, Vector3(0, -0.3, 0), 1.4, Vector3(26, 1, 26), _flake(), 0.6)
+	_share = float(Quality.preset().particles)
+	_rain = _particles(int(RAIN_COUNT * _share), 0.7, Vector3(0, -20.0, 0), 16.0, Vector3(22, 1, 22), _streak(), 0.0)
+	_snow = _particles(int(SNOW_COUNT * _share), 9.0, Vector3(0, -0.3, 0), 1.4, Vector3(26, 1, 26), _flake(), 14.0)
 	add_child(_rain)
 	add_child(_snow)
 
 
-func _particles(count: int, lifetime: float, gravity: Vector3, speed: float, box: Vector3, mesh: Mesh, drift: float) -> GPUParticles3D:
-	var particles := GPUParticles3D.new()
+func _particles(count: int, lifetime: float, gravity: Vector3, speed: float, box: Vector3, mesh: Mesh, drift: float) -> CPUParticles3D:
+	var particles := CPUParticles3D.new()
 	particles.amount = count
 	particles.lifetime = lifetime
 	# The air is already full of rain or snow when it starts to fall.
@@ -47,19 +53,15 @@ func _particles(count: int, lifetime: float, gravity: Vector3, speed: float, box
 	particles.local_coords = false
 	particles.visibility_aabb = AABB(Vector3(-40, -40, -40), Vector3(80, 80, 80))
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = box
-	process.gravity = gravity
-	process.direction = Vector3(0, -1, 0)
-	process.initial_velocity_min = speed * 0.85
-	process.initial_velocity_max = speed * 1.15
-	if drift > 0.0:
-		process.turbulence_enabled = true
-		process.turbulence_noise_strength = drift
-		process.turbulence_noise_scale = 3.0
-	particles.process_material = process
-	particles.draw_pass_1 = mesh
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	particles.emission_box_extents = box
+	particles.gravity = gravity
+	particles.direction = Vector3(0, -1, 0)
+	# Snow wanders: each flake falls a little aslant.
+	particles.spread = drift
+	particles.initial_velocity_min = speed * 0.85
+	particles.initial_velocity_max = speed * 1.15
+	particles.mesh = mesh
 	return particles
 
 
@@ -101,14 +103,27 @@ func _process(delta: float) -> void:
 		var at: Vector3 = camera.global_position + Vector3(0, 14.0, 0)
 		_rain.global_position = at
 		_snow.global_position = at
-	_rain.emitting = rain > 0.05
 	var share: float = float(Quality.preset().particles)
-	_rain.amount_ratio = clampf(rain, 0.0, 1.0) * share
-	_snow.emitting = snow > 0.05
-	_snow.amount_ratio = clampf(snow, 0.0, 1.0) * share
+	if share != _share:
+		_share = share
+		_rain.amount = int(RAIN_COUNT * share)
+		_snow.amount = int(SNOW_COUNT * share)
+	_fall(_rain, rain, RAIN_COLOUR)
+	_fall(_snow, snow, SNOW_COLOUR)
 	_lightning(kind, delta)
 	if rig != null:
 		rig.set_weather(dim, 0.0 if Style.reduce_motion else _flash)
+
+
+## Starts and stops a fall; as it builds and passes its drops show or fade.
+func _fall(particles: CPUParticles3D, amount: float, colour: Color) -> void:
+	var falling: bool = amount > 0.05
+	if falling and not particles.emitting:
+		# From the top, so the air is already full (see `preprocess`).
+		particles.restart()
+	particles.emitting = falling
+	if falling:
+		(particles.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = colour.a * clampf(amount, 0.0, 1.0)
 
 
 ## The snow lying now, as the sky keeps it (sim/weather.gd), so a reloaded

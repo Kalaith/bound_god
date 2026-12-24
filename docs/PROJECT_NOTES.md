@@ -49,6 +49,17 @@ Reference, read when relevant:
 
 - Analytics: the toolkit's `telemetry/signals_client.gd` (see `GODOT_TOOLKIT.md`), mounted as the `Analytics` autoload (`scripts/presentation/signals_host.gd`, so it survives the title/valley scene change), sends anonymous play stats to Hatchery Signals (`apps/game_analytics`, live at `https://webhatchery.au/game_analytics`, the same endpoint for every build; the source is tagged per build). Config and the build's intake key are in `data/analytics.json`; the key is the one registered for `bound_god` on the portal's Games page (`https://webhatchery.au/game_analytics/games`); rotating it there means rebuilding with the new key. The game is one continuing world, so there are no run reports: only once-per-install milestones (chronicle kinds and saga deeds, listed in `signals_host.gd`) and `game_completed` when the book is closed. Nothing sent holds free text. It is off headless, in captures, with `--no-save`/`--no-analytics`, and when the player switches off "Share anonymous play stats" (Settings, Display).
 
+## Browser shaders and loading
+
+The web build has one thread: whatever opening the valley costs, the page freezes for. A cold browser used to take over 35 s, nearly all of it compiling shaders.
+
+- **Lit shaders are dear.** Godot compiles two full default variants of every distinct lit shader before the ones it draws with (about 2 s each through Direct3D before the page hook below). Everything small and lit wears `figure.gdshader` (`FigureRig.dyed(colour)`, multiplied by vertex colour), solid blocks share `voxel_solid.gdshader`. Don't add a lit `StandardMaterial3D` or a new lit shader; unshaded ones are cheap.
+- **No GPU particles.** A `GPUParticles3D` process shader with turbulence took 6 to 8 s to compile. Use `CPUParticles3D`.
+- **The page hook** (`html/head_include` of the Web preset) edits shaders as the engine hands them over: it switches off lightmaps, spot lights and area lights, and also omni and directional lights in the default variants, which are never drawn. **A spot light, area light or lightmap will therefore not show in the browser** until its name is taken out of the hook. It also remembers whether the scissor test is on, which the runtime otherwise asks the GPU every frame, making the processor wait for it to finish drawing. Check both after an engine upgrade.
+- **Warm-up** (`presentation/warmup.gd`): behind the title, browsers draw each material once and load the game's scripts. Add new on-screen materials there.
+- **Sounds are baked**: change the recipes in `tools/bake_audio.gd` and run it; it writes `assets/audio/`.
+- `tools/profile_load.gd` times each stage of opening a valley headless, with hashes of the world and its meshes: a faster load must print the same hashes.
+
 ## Project checks
 
 - The checks live in `tools/sim_checks.gd` (on the toolkit's `testing/check_runner.gd`), a headless scenario runner for the simulation (`--headless --path . --script res://tools/sim_checks.gd`). It prints PASS/FAIL and exits non-zero on failure. Add a scenario when a simulation feature lands, in the style of the existing scenarios in `tools/checks/` (architecture §4).

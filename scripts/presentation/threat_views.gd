@@ -2,18 +2,14 @@ extends Node3D
 ## Wolves and raiders drawn from simple shapes: a low grey body and head for
 ## a wolf, a dark hooded figure for a raider. Positions follow the sim.
 
+const FigureRig = preload("res://scripts/presentation/figure_rig.gd")
+
 var sim: RefCounted
 var driver: Node
 var views: Dictionary = {}
-var _wolf_material := StandardMaterial3D.new()
-var _raider_material := StandardMaterial3D.new()
-var _hood_material := StandardMaterial3D.new()
-
-
-func _ready() -> void:
-	_wolf_material.albedo_color = Color("6f7378")
-	_raider_material.albedo_color = Color("5a2a2a")
-	_hood_material.albedo_color = Color("2b2324")
+var _wolf_material: ShaderMaterial = FigureRig.dyed(Color("6f7378"))
+var _raider_material: ShaderMaterial = FigureRig.dyed(Color("5a2a2a"))
+var _hood_material: ShaderMaterial = FigureRig.dyed(Color("2b2324"))
 
 
 func _make(kind: String) -> Node3D:

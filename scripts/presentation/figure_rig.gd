@@ -62,7 +62,7 @@ func build(colours: Dictionary, style: int, as_spirit: bool) -> void:
 		_part(head, "eye", colours.hair, Vector3(0.058 * side, 0.15, 0.148), Vector3(1.0, 1.3, 0.6))
 	_hair(colours, style)
 	cargo.mesh = Meshes.get_mesh("cargo")
-	cargo.material_override = _new_material(Color.WHITE)
+	cargo.material_override = dyed(Color.WHITE)
 	cargo.position = Vector3(0, 0.12, 0.27)
 	cargo.hide()
 	torso.add_child(cargo)
@@ -96,7 +96,7 @@ func _hair(colours: Dictionary, style: int) -> void:
 func _part(parent: Node3D, key: String, colour: Color, at: Vector3, size := Vector3.ONE) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
 	part.mesh = Meshes.get_mesh(key)
-	part.material_override = _new_material(colour)
+	part.material_override = dyed(colour)
 	part.position = at
 	part.scale = size
 	parent.add_child(part)
@@ -105,7 +105,7 @@ func _part(parent: Node3D, key: String, colour: Color, at: Vector3, size := Vect
 
 
 ## Every part owns its material: the Compatibility renderer has no per-instance uniforms.
-func _new_material(colour: Color) -> ShaderMaterial:
+static func dyed(colour: Color) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter("tint", colour)

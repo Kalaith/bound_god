@@ -6,7 +6,6 @@ extends RefCounted
 ## shrine menu), `feel_scale` (150 % interface on the settlement panel) and
 ## `feel_pad_tour` (each screen opened, its focus and the pad's back button
 ## checked, printed).
-const InputFeed = preload("res://addons/hatchery/testing/input_feed.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 
@@ -63,6 +62,8 @@ static func _music(main: Node3D) -> void:
 
 
 static func _pad_tour(main: Node3D) -> void:
+	# Loaded here, not preloaded: exports leave the toolkit's testing folder out.
+	var input_feed: Variant = load("res://addons/hatchery/testing/input_feed.gd")
 	var tours: Array = [["pause", func() -> void: main.pause_menu.open()], ["chronicle", func() -> void: main.chronicle_screen.open()],
 		["tree", func() -> void: main.tree_screen.open()], ["settlement", func() -> void: main.settlement_panel.open(1)],
 		["lands", func() -> void: main.lands_panel.open()], ["requests", func() -> void: main.open_requests()],
@@ -74,9 +75,9 @@ static func _pad_tour(main: Node3D) -> void:
 		var screen: Control = main.screens.topmost()
 		var owner: Control = main.get_viewport().gui_get_focus_owner()
 		var focused: bool = screen != null and owner != null and screen.is_ancestor_of(owner)
-		InputFeed.send(InputFeed.pad_button(JOY_BUTTON_B, true))
+		input_feed.send(input_feed.pad_button(JOY_BUTTON_B, true))
 		for i in range(3):
 			await main.get_tree().process_frame
-		InputFeed.send(InputFeed.pad_button(JOY_BUTTON_B, false))
+		input_feed.send(input_feed.pad_button(JOY_BUTTON_B, false))
 		var closed: bool = screen != null and not screen.visible
 		print("PAD %s focus=%s back_closes=%s" % [tour[0], focused, closed])

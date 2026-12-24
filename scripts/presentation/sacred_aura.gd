@@ -2,9 +2,11 @@ extends Node3D
 ## The sacred tree's presence: a straw rope with paper streamers bound round
 ## its trunk, pale motes rising slowly through the crown and the odd leaf
 ## drifting down. Decoration only; it reads where the tree stands and never
-## touches the sim.
+## touches the sim. Its particles run on the CPU: there are few of them, and a
+## browser can take several seconds to compile a GPU particle shader.
 
 const Style = preload("res://scripts/presentation/ui/style.gd")
+const FigureRig = preload("res://scripts/presentation/figure_rig.gd")
 const ROPE := Color("cdb27a")
 const PAPER := Color("f3eee2")
 const MOTE := Color("d9fff0")
@@ -68,13 +70,13 @@ func _rope(center: Vector3) -> void:
 	torus.ring_segments = 8
 	var rope := MeshInstance3D.new()
 	rope.mesh = torus
-	rope.material_override = _lit(ROPE)
+	rope.material_override = FigureRig.dyed(ROPE)
 	rope.position = center
 	add_child(rope)
 	# Zigzag paper streamers hang from the rope on each face of the trunk.
 	var strip := BoxMesh.new()
 	strip.size = Vector3(0.16, 0.2, 0.03)
-	var paper: Material = _lit(PAPER)
+	var paper: Material = FigureRig.dyed(PAPER)
 	for side in range(4):
 		var facing: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, side * PI * 0.5)
 		for step in range(3):
@@ -87,27 +89,25 @@ func _rope(center: Vector3) -> void:
 
 
 func _motes(center: Vector3) -> void:
-	var motes := GPUParticles3D.new()
+	var motes := CPUParticles3D.new()
 	_drift.append(motes)
 	motes.amount = 70
 	motes.lifetime = 9.0
 	motes.preprocess = 9.0
 	motes.visibility_aabb = AABB(Vector3(-10, -12, -10), Vector3(20, 24, 20))
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	process.emission_sphere_radius = 6.5
-	process.direction = Vector3.UP
-	process.spread = 30.0
-	process.initial_velocity_min = 0.08
-	process.initial_velocity_max = 0.25
-	process.gravity = Vector3(0, 0.03, 0)
-	process.turbulence_enabled = true
-	process.turbulence_noise_strength = 0.6
-	process.turbulence_noise_scale = 4.0
-	process.scale_min = 0.6
-	process.scale_max = 1.2
-	process.color_ramp = _fade_ramp(MOTE)
-	motes.process_material = process
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	motes.emission_sphere_radius = 6.5
+	motes.direction = Vector3.UP
+	motes.spread = 70.0
+	motes.initial_velocity_min = 0.08
+	motes.initial_velocity_max = 0.25
+	# A slow turn about the trunk as they climb.
+	motes.tangential_accel_min = -0.03
+	motes.tangential_accel_max = 0.05
+	motes.gravity = Vector3(0, 0.03, 0)
+	motes.scale_amount_min = 0.6
+	motes.scale_amount_max = 1.2
+	motes.color_ramp = _fade_ramp(MOTE)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.09, 0.09)
 	var material := StandardMaterial3D.new()
@@ -117,32 +117,31 @@ func _motes(center: Vector3) -> void:
 	material.vertex_color_use_as_albedo = true
 	material.albedo_color = Color(1.4, 1.4, 1.4)
 	quad.material = material
-	motes.draw_pass_1 = quad
+	motes.mesh = quad
 	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	motes.position = center
 	add_child(motes)
 
 
 func _leaves(center: Vector3) -> void:
-	var leaves := GPUParticles3D.new()
+	var leaves := CPUParticles3D.new()
 	_drift.append(leaves)
 	leaves.amount = 10
 	leaves.lifetime = 12.0
 	leaves.preprocess = 12.0
 	leaves.visibility_aabb = AABB(Vector3(-10, -12, -10), Vector3(20, 16, 20))
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(5.5, 1.5, 5.5)
-	process.gravity = Vector3(0, -0.22, 0)
-	process.initial_velocity_min = 0.0
-	process.initial_velocity_max = 0.1
-	process.turbulence_enabled = true
-	process.turbulence_noise_strength = 1.2
-	process.turbulence_noise_scale = 3.0
-	process.angular_velocity_min = -60.0
-	process.angular_velocity_max = 60.0
-	process.color_ramp = _fade_ramp(LEAF)
-	leaves.process_material = process
+	leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	leaves.emission_box_extents = Vector3(5.5, 1.5, 5.5)
+	leaves.gravity = Vector3(0, -0.22, 0)
+	leaves.spread = 180.0
+	leaves.flatness = 0.8
+	leaves.initial_velocity_min = 0.1
+	leaves.initial_velocity_max = 0.35
+	leaves.tangential_accel_min = -0.05
+	leaves.tangential_accel_max = 0.05
+	leaves.angular_velocity_min = -60.0
+	leaves.angular_velocity_max = 60.0
+	leaves.color_ramp = _fade_ramp(LEAF)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.16, 0.1)
 	var material := StandardMaterial3D.new()
@@ -151,25 +150,16 @@ func _leaves(center: Vector3) -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.vertex_color_use_as_albedo = true
 	quad.material = material
-	leaves.draw_pass_1 = quad
+	leaves.mesh = quad
 	leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	leaves.position = center
 	add_child(leaves)
 
 
 ## Fades a particle in and out so none pops.
-func _fade_ramp(color: Color) -> GradientTexture1D:
+func _fade_ramp(color: Color) -> Gradient:
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.15, 0.8, 1.0])
 	gradient.colors = PackedColorArray([Color(color, 0.0), color, color, Color(color, 0.0)])
-	var texture := GradientTexture1D.new()
-	texture.gradient = gradient
-	return texture
+	return gradient
 
-
-func _lit(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	material.metallic_specular = 0.0
-	return material

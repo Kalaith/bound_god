@@ -3,6 +3,7 @@ extends Node3D
 ## god's blueprints in a paler ghost, and loose materials lying about. Stores need no marker: they are the chests.
 ## Rebuilt only when the sites or items change.
 const AgentView = preload("res://scripts/presentation/agent_view.gd")
+const FigureRig = preload("res://scripts/presentation/figure_rig.gd")
 
 var sim: RefCounted
 var _ghosts := MultiMeshInstance3D.new()
@@ -27,10 +28,8 @@ func _ready() -> void:
 	_plans.material_override = plan_material
 	_plans.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_plans)
-	var loose := StandardMaterial3D.new()
-	loose.vertex_color_use_as_albedo = true
 	_items.multimesh = _multimesh(Vector3(0.3, 0.2, 0.3), true)
-	_items.material_override = loose
+	_items.material_override = FigureRig.dyed(Color.WHITE)
 	add_child(_items)
 
 

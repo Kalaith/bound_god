@@ -58,50 +58,46 @@ func _process(_delta: float) -> void:
 func _sign(id: String, at: Vector3, radius: float) -> void:
 	var sign: Array = SIGNS[id]
 	var spread: float = maxf(radius * float(sign[4]), 1.0)
-	var particles := GPUParticles3D.new()
+	var particles := CPUParticles3D.new()
 	particles.amount = int(sign[1])
 	particles.lifetime = float(sign[2])
 	particles.one_shot = true
 	particles.explosiveness = 0.7
 	particles.visibility_aabb = AABB(Vector3(-spread - 4, -4, -spread - 4), Vector3(spread * 2 + 8, 30, spread * 2 + 8))
-	var process := ParticleProcessMaterial.new()
-	process.gravity = Vector3.ZERO
-	process.direction = Vector3.UP
-	process.spread = 25.0
-	process.initial_velocity_min = absf(float(sign[3])) * 0.6
-	process.initial_velocity_max = absf(float(sign[3]))
+	particles.gravity = Vector3.ZERO
+	particles.direction = Vector3.UP
+	particles.spread = 25.0
+	particles.initial_velocity_min = absf(float(sign[3])) * 0.6
+	particles.initial_velocity_max = absf(float(sign[3]))
 	if float(sign[3]) < 0.0:
-		process.direction = Vector3.DOWN
-	process.scale_min = 0.6
-	process.scale_max = 1.4
+		particles.direction = Vector3.DOWN
+	particles.scale_amount_min = 0.6
+	particles.scale_amount_max = 1.4
 	var fade := Gradient.new()
 	fade.set_color(0, Color(sign[0], 0.0))
 	fade.add_point(0.15, Color(sign[0]))
 	fade.set_color(fade.get_point_count() - 1, Color(sign[0], 0.0))
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = fade
-	process.color_ramp = ramp
+	particles.color_ramp = fade
 	match str(sign[5]):
 		"ground", "bank":
-			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-			process.emission_box_extents = Vector3(spread, 0.3 if str(sign[5]) == "ground" else 1.5, spread)
+			particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			particles.emission_box_extents = Vector3(spread, 0.3 if str(sign[5]) == "ground" else 1.5, spread)
 		"ring":
-			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
-			process.emission_ring_axis = Vector3.UP
-			process.emission_ring_radius = spread
-			process.emission_ring_inner_radius = spread * 0.85
-			process.emission_ring_height = 0.2
+			particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+			particles.emission_ring_axis = Vector3.UP
+			particles.emission_ring_radius = spread
+			particles.emission_ring_inner_radius = spread * 0.85
+			particles.emission_ring_height = 0.2
 		"dome":
-			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE_SURFACE
-			process.emission_sphere_radius = spread
+			particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
+			particles.emission_sphere_radius = spread
 		"column", "halo":
-			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-			process.emission_sphere_radius = spread
+			particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			particles.emission_sphere_radius = spread
 		"crown":
-			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-			process.emission_sphere_radius = 5.0
+			particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			particles.emission_sphere_radius = 5.0
 			at += Vector3(0.5, 10.0, 0.5)
-	particles.process_material = process
 	var mote := QuadMesh.new()
 	mote.size = Vector2(0.18, 0.18) if str(sign[5]) != "bank" else Vector2(2.4, 1.2)
 	var material := StandardMaterial3D.new()
@@ -111,7 +107,7 @@ func _sign(id: String, at: Vector3, radius: float) -> void:
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.albedo_texture = _soft()
 	mote.material = material
-	particles.draw_pass_1 = mote
+	particles.mesh = mote
 	particles.position = at
 	add_child(particles)
 	particles.emitting = true

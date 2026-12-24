@@ -52,6 +52,10 @@ exits, then time. All on seed 11. (The first-winter starvation is fixed.)
   walking every pursuer of a goal per candidate (about 118 calls a tick);
   caching each person's company per goal, or counting bonds per pursuit
   group, is the next step. Then the hourly spike.
+- [ ] **The server sends the engine uncompressed.** `index.wasm` is 39.5 MB
+  and webhatchery.au serves it without gzip or Brotli (checked 24 December);
+  compressed it is about a quarter of that. The headers come from the shared
+  `../godot_toolkit/publishing/web.htaccess`, so it would help every game.
 - [ ] **Browser frame times.** `.\publish.ps1 -BuildOnly`, serve the web
   build locally and measure each quality tier in Chrome. Confirm whether
   `scaling_3d_scale` changes anything under the Compatibility renderer in

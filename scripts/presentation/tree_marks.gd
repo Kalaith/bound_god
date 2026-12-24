@@ -3,6 +3,7 @@ extends Node3D
 ## the sacred leaves (one for each that hangs there now) and lightning scars
 ## streaked down the bark on the side the lightning fell. Rebuilt whenever
 ## the tree's record changes. Reads the sim only.
+const FigureRig = preload("res://scripts/presentation/figure_rig.gd")
 const FRUIT_COLOUR := Color(1.0, 0.72, 0.48)
 const SCAR_COLOUR := Color(0.12, 0.1, 0.09, 0.85)
 
@@ -11,15 +12,11 @@ var _fruit_shown: int = -1
 var _scars_shown: int = -1
 var _fruit_root := Node3D.new()
 var _scar_root := Node3D.new()
-var _fruit_material := StandardMaterial3D.new()
+var _fruit_material: ShaderMaterial = FigureRig.dyed(FRUIT_COLOUR)
 var _scar_material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
-	_fruit_material.albedo_color = FRUIT_COLOUR
-	_fruit_material.emission_enabled = true
-	_fruit_material.emission = FRUIT_COLOUR
-	_fruit_material.emission_energy_multiplier = 1.4
 	_scar_material.albedo_color = SCAR_COLOUR
 	_scar_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_scar_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -37,8 +34,10 @@ func _process(_delta: float) -> void:
 	if growth.scars.size() != _scars_shown:
 		_scars_shown = growth.scars.size()
 		_build_scars(growth.scars)
+	if _fruit_shown <= 0:
+		return
 	var pulse: float = 1.2 + sin(Time.get_ticks_msec() / 600.0) * 0.4
-	_fruit_material.emission_energy_multiplier = pulse
+	_fruit_material.set_shader_parameter("glow", pulse)
 
 
 ## Fruit hang just under the crown's rim, spread round it.

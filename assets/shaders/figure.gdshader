@@ -1,4 +1,6 @@
-// People and the avatar: one shader, each part its own material for its tint
+// People, the avatar and every other small lit thing (wolves, ropes, fruit,
+// loose goods, coloured by vertex): one shader, since a browser takes a good
+// part of a second to compile each lit one; each part its own material for its tint
 // (the Compatibility renderer has no instance uniforms).
 // Flat woodblock colour with a soft two-tone terminator, a faint dye wash and
 // a darker rim toward the silhouette. Opaque, so the ink pass outlines them;
@@ -38,7 +40,7 @@ void fragment() {
 	}
 	// A faint uneven dye: cloth and skin are never one flat colour.
 	vec3 cell = floor(local_pos * 18.0);
-	vec3 colour = tint.rgb * (0.96 + hash3(cell) * 0.08);
+	vec3 colour = tint.rgb * COLOR.rgb * (0.96 + hash3(cell) * 0.08);
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	colour = mix(colour, ink * colour * 1.8, (1.0 - smoothstep(0.1, 0.55, facing)) * rim);
 	ALBEDO = colour;
