@@ -173,27 +173,30 @@ func sees_sky(cell: Vector3i) -> bool:
 
 func chunk_bytes(chunk: Vector3i) -> PackedByteArray:
 	var result := PackedByteArray()
-	result.resize(CHUNK * CHUNK * CHUNK)
 	var origin := chunk * CHUNK
-	var write: int = 0
-	for y in range(CHUNK):
-		for z in range(CHUNK):
-			for x in range(CHUNK):
-				result[write] = get_xyz(origin.x + x, origin.y + y, origin.z + z)
-				write += 1
+	var width: int = clampi(size.x - origin.x, 0, CHUNK)
+	for y in range(origin.y, origin.y + CHUNK):
+		for z in range(origin.z, origin.z + CHUNK):
+			var filled: int = result.size() + CHUNK
+			if y < size.y and z < size.z:
+				var row: int = origin.x + z * stride_z + y * stride_y
+				result.append_array(blocks.slice(row, row + width))
+			# Air past the world's edge.
+			result.resize(filled)
 	return result
 
 
 func load_chunk_bytes(chunk: Vector3i, bytes: PackedByteArray) -> void:
 	var origin := chunk * CHUNK
+	var width: int = clampi(size.x - origin.x, 0, CHUNK)
 	var read: int = 0
-	for y in range(CHUNK):
-		for z in range(CHUNK):
-			for x in range(CHUNK):
-				var cell := Vector3i(origin.x + x, origin.y + y, origin.z + z)
-				if in_bounds(cell):
-					blocks[index_of(cell)] = bytes[read]
-				read += 1
+	for y in range(origin.y, origin.y + CHUNK):
+		for z in range(origin.z, origin.z + CHUNK):
+			if y < size.y and z < size.z:
+				var row: int = origin.x + z * stride_z + y * stride_y
+				for x in range(width):
+					blocks[row + x] = bytes[read + x]
+			read += CHUNK
 	edited_chunks[chunk] = true
 	_dirty[chunk] = true
 

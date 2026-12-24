@@ -34,10 +34,12 @@ const SHADE: Array[float] = [0.86, 0.86, 1.0, 0.62, 0.78, 0.78]
 static var _ready: bool = false
 ## Padded-index offset of the neighbour across each face.
 static var FACE_OFFSET := PackedInt32Array()
-## Per face, per corner: three padded offsets (side, side, diagonal) for AO.
-static var AO_OFFSET: Array = []
-## Per face: the four corner UVs in unit tile space.
-static var FACE_UV: Array = []
+## The same tables as packed arrays, for the meshing loop: per face, twelve AO
+## offsets, four corners, four unit-tile UVs, and the normal.
+static var AO_FLAT: Array[PackedInt32Array] = []
+static var CORNER_POINTS: Array[PackedVector3Array] = []
+static var UV_POINTS: Array[PackedVector2Array] = []
+static var NORMAL_POINTS := PackedVector3Array()
 
 
 ## Builds the lookup tables. Call once on the main thread before any worker
@@ -57,17 +59,20 @@ static func prepare() -> void:
 		var axis: int = 0 if n.x != 0 else (1 if n.y != 0 else 2)
 		var t1: int = (axis + 1) % 3
 		var t2: int = (axis + 2) % 3
-		var corner_offsets: Array = []
-		var uvs: Array = []
+		# Per corner, three padded offsets: side, side, diagonal.
+		var offsets := PackedInt32Array()
+		var uvs := PackedVector2Array()
 		for corner in CORNERS[face]:
 			var s1 := Vector3i.ZERO
 			var s2 := Vector3i.ZERO
 			s1[t1] = 1 if corner[t1] > 0.5 else -1
 			s2[t2] = 1 if corner[t2] > 0.5 else -1
-			corner_offsets.append(PackedInt32Array([_offset(n + s1), _offset(n + s2), _offset(n + s1 + s2)]))
+			offsets.append_array(PackedInt32Array([_offset(n + s1), _offset(n + s2), _offset(n + s1 + s2)]))
 			uvs.append(_uv(corner, face))
-		AO_OFFSET.append(corner_offsets)
-		FACE_UV.append(uvs)
+		AO_FLAT.append(offsets)
+		CORNER_POINTS.append(PackedVector3Array(CORNERS[face]))
+		UV_POINTS.append(uvs)
+		NORMAL_POINTS.append(Vector3(n))
 	_ready = true
 
 
@@ -125,7 +130,9 @@ static func padded(world: RefCounted, origin: Vector3i) -> PackedByteArray:
 
 
 ## Returns {surfaces: [opaque, cutout, water] (dictionaries of packed arrays),
-## collision: PackedVector3Array}.
+## collision: PackedVector3Array}. Faces are appended through typed locals (a
+## packed array is shared, not copied): this loop runs for every visible face
+## of the world at load, on the one thread a browser has.
 static func build(world: RefCounted, chunk: Vector3i) -> Dictionary:
 	prepare()
 	var origin: Vector3i = chunk * 16
@@ -139,7 +146,9 @@ static func build(world: RefCounted, chunk: Vector3i) -> Dictionary:
 	var result: Dictionary = {"surfaces": [], "collision": collision}
 	for s in range(3):
 		result.surfaces.append({"verts": verts[s], "normals": normals[s], "uvs": uvs[s], "colors": colors[s], "indices": indices[s]})
-	# A chunk with no air and nothing see-through inside or around has no faces.
+	# Open sky has nothing to draw.
+	if pad.count(0) == pad.size():
+		return result
 	var opaque_table: PackedByteArray = Registry.opaque
 	var solid_table: PackedByteArray = Registry.solid
 	var shape_table: PackedByteArray = Registry.shape
@@ -148,6 +157,7 @@ static func build(world: RefCounted, chunk: Vector3i) -> Dictionary:
 	var tile_size := Vector2(1.0 / Registry.atlas_size.x, 1.0 / Registry.atlas_size.y)
 	var inset: Vector2 = tile_size * 0.002
 	var span: Vector2 = tile_size - inset * 2.0
+	var levels := PackedInt32Array([3, 3, 3, 3])
 	for py in range(1, 17):
 		for pz in range(1, 17):
 			var row: int = pz * P + py * PP
@@ -156,63 +166,86 @@ static func build(world: RefCounted, chunk: Vector3i) -> Dictionary:
 				var block: int = pad[pi]
 				if block == 0:
 					continue
+				var opaque: bool = opaque_table[block] == 1
+				# Buried on every side: no face and no collision.
+				if opaque and opaque_table[pad[pi + PP]] == 1 and opaque_table[pad[pi + 1]] == 1 and opaque_table[pad[pi - 1]] == 1 \
+						and opaque_table[pad[pi + P]] == 1 and opaque_table[pad[pi - P]] == 1 and opaque_table[pad[pi - PP]] == 1 \
+						and shape_table[block] == Registry.SHAPE_CUBE and solid_table[pad[pi + PP]] == 1 and solid_table[pad[pi + 1]] == 1 \
+						and solid_table[pad[pi - 1]] == 1 and solid_table[pad[pi + P]] == 1 and solid_table[pad[pi - P]] == 1 and solid_table[pad[pi - PP]] == 1:
+					continue
 				var cell := Vector3i(origin.x + px - 1, origin.y + py - 1, origin.z + pz - 1)
 				if shape_table[block] != Registry.SHAPE_CUBE:
 					_special(world, cell, block, shape_table[block], result.surfaces, collision, tile_size)
 					continue
-				var opaque: bool = opaque_table[block] == 1
 				var solid: bool = solid_table[block] == 1
 				var s: int = SURFACE_OPAQUE if opaque else (SURFACE_WATER if block == WATER_ID else SURFACE_CUTOUT)
 				var at := Vector3(cell)
 				var faces: Array = tiles[block]
 				if empty_tiles.has(block) and world.block_meta(cell) == 0:
 					faces = [empty_tiles[block], empty_tiles[block], empty_tiles[block]]
+				var face_verts: PackedVector3Array = verts[s]
+				var face_normals: PackedVector3Array = normals[s]
+				var face_uvs: PackedVector2Array = uvs[s]
+				var face_colors: PackedColorArray = colors[s]
+				var face_indices: PackedInt32Array = indices[s]
 				for face in range(6):
 					var neighbour: int = pad[pi + FACE_OFFSET[face]]
-					if solid and solid_table[neighbour] == 0:
-						var c: Array = CORNERS[face]
-						collision.append_array([at + c[0], at + c[1], at + c[2], at + c[0], at + c[2], at + c[3]])
-					if opaque_table[neighbour] == 1 or (not opaque and neighbour == block):
+					var hidden: bool = opaque_table[neighbour] == 1 or (not opaque and neighbour == block) \
+						or (block == WATER_ID and solid_table[neighbour] == 1)
+					var open: bool = solid and solid_table[neighbour] == 0
+					if hidden and not open:
 						continue
-					if block == WATER_ID and solid_table[neighbour] == 1:
+					var c: PackedVector3Array = CORNER_POINTS[face]
+					var a0: Vector3 = at + c[0]
+					var a1: Vector3 = at + c[1]
+					var a2: Vector3 = at + c[2]
+					var a3: Vector3 = at + c[3]
+					if open:
+						collision.push_back(a0)
+						collision.push_back(a1)
+						collision.push_back(a2)
+						collision.push_back(a0)
+						collision.push_back(a2)
+						collision.push_back(a3)
+					if hidden:
 						continue
 					var tile: Vector2i = faces[1 if face == 2 else (2 if face == 3 else 0)]
 					var base_uv := Vector2(tile.x * tile_size.x, tile.y * tile_size.y) + inset
 					var shade: float = SHADE[face] * (0.96 + float((cell.x * 7 + cell.y * 13 + cell.z * 5) % 9) * 0.01)
-					var start: int = verts[s].size()
-					var ao0: int = 3
-					var ao1: int = 3
-					var ao2: int = 3
-					var ao3: int = 3
+					var start: int = face_verts.size()
 					if opaque:
-						var corner_offsets: Array = AO_OFFSET[face]
-						var levels: Array = [3, 3, 3, 3]
+						var o: PackedInt32Array = AO_FLAT[face]
 						for k in range(4):
-							var o: PackedInt32Array = corner_offsets[k]
-							var a: int = opaque_table[pad[pi + o[0]]]
-							var b: int = opaque_table[pad[pi + o[1]]]
-							levels[k] = 0 if a + b == 2 else 3 - a - b - opaque_table[pad[pi + o[2]]]
-						ao0 = levels[0]
-						ao1 = levels[1]
-						ao2 = levels[2]
-						ao3 = levels[3]
-					var c: Array = CORNERS[face]
-					var face_uv: Array = FACE_UV[face]
-					var n := Vector3(NORMALS[face])
-					var drop := Vector3(0, 0.12, 0) if block == WATER_ID and face == 2 else Vector3.ZERO
-					verts[s].append_array([at + c[0] - drop, at + c[1] - drop, at + c[2] - drop, at + c[3] - drop])
-					normals[s].append_array([n, n, n, n])
-					uvs[s].append_array([base_uv + face_uv[0] * span, base_uv + face_uv[1] * span, base_uv + face_uv[2] * span, base_uv + face_uv[3] * span])
-					var l0: float = AO_LEVELS[ao0] * shade
-					var l1: float = AO_LEVELS[ao1] * shade
-					var l2: float = AO_LEVELS[ao2] * shade
-					var l3: float = AO_LEVELS[ao3] * shade
-					colors[s].append_array([Color(l0, l0, l0), Color(l1, l1, l1), Color(l2, l2, l2), Color(l3, l3, l3)])
-					# Flip the split so occlusion interpolates without a crease.
-					if ao0 + ao2 < ao1 + ao3:
-						indices[s].append_array([start + 1, start + 2, start + 3, start + 1, start + 3, start])
+							var a: int = opaque_table[pad[pi + o[k * 3]]]
+							var b: int = opaque_table[pad[pi + o[k * 3 + 1]]]
+							levels[k] = 0 if a + b == 2 else 3 - a - b - opaque_table[pad[pi + o[k * 3 + 2]]]
 					else:
-						indices[s].append_array([start, start + 1, start + 2, start, start + 2, start + 3])
+						levels.fill(3)
+					if block == WATER_ID and face == 2:
+						var drop := Vector3(0, 0.12, 0)
+						a0 -= drop
+						a1 -= drop
+						a2 -= drop
+						a3 -= drop
+					face_verts.push_back(a0)
+					face_verts.push_back(a1)
+					face_verts.push_back(a2)
+					face_verts.push_back(a3)
+					var n: Vector3 = NORMAL_POINTS[face]
+					var face_uv: PackedVector2Array = UV_POINTS[face]
+					for k in range(4):
+						face_normals.push_back(n)
+						face_uvs.push_back(base_uv + face_uv[k] * span)
+						var light: float = AO_LEVELS[levels[k]] * shade
+						face_colors.push_back(Color(light, light, light))
+					# Flip the split so occlusion interpolates without a crease.
+					var turn: int = 1 if levels[0] + levels[2] < levels[1] + levels[3] else 0
+					face_indices.push_back(start + turn)
+					face_indices.push_back(start + 1 + turn)
+					face_indices.push_back(start + 2 + turn)
+					face_indices.push_back(start + turn)
+					face_indices.push_back(start + 2 + turn)
+					face_indices.push_back(start + (3 + turn) % 4)
 	return result
 
 

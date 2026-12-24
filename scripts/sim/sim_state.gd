@@ -16,7 +16,7 @@ const MIGRATES: Array[int] = [1, 2, 3, 4]
 
 ## {"sim": Dictionary, "chunks": Dictionary} for a running sim.
 static func capture(sim: RefCounted) -> Dictionary:
-	sim.nav.build()
+	sim.nav.settle()
 	var people: Array = []
 	for agent in sim.agents:
 		people.append(agent.to_dict())

@@ -10,8 +10,6 @@ const HORIZONTAL: Array[Vector2i] = [
 	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
 ]
 const CLIMB_COST: float = 0.5
-## Vertical offsets tried for a neighbour, in preference order.
-const CLIMBS: Array[int] = [0, 1, -1]
 ## A worn path's cost to stand on, against 1 for any other ground.
 const PATH_WEIGHT: float = 0.85
 
@@ -22,6 +20,8 @@ var astar := AStar3D.new()
 ## Paths found this tick, reset by the sim; agents over the cap wait.
 var paths_this_tick: int = 0
 var path_cap: int = 12
+## Whether the graph has been edited since it was last built whole.
+var _touched: bool = true
 
 
 func _init(target: RefCounted) -> void:
@@ -46,12 +46,24 @@ func is_walkable(cell: Vector3i) -> bool:
 	return astar.has_point(world.index_of(cell)) if world.in_bounds(cell) else false
 
 
+## A graph as `build` would leave it, without the work when it already is
+## (a save rebuilds every region's, and most have not changed since the last).
+func settle() -> void:
+	if _touched:
+		build()
+
+
 ## Full build from the grid with flat index arithmetic: GDScript call
-## overhead dominates here, so the hot loops avoid helper functions.
+## overhead dominates here, so the hot loops avoid helper functions. Points
+## are added and linked in ascending index order, and a point's links in
+## HORIZONTAL order: AStar3D breaks ties between equal paths by that order, so
+## changing it would change who walks where.
 func build() -> void:
+	_touched = false
 	_path_block = Registry.id("path")
 	astar.clear()
 	var size: Vector3i = world.size
+	var stride_z: int = size.x
 	var stride_y: int = size.x * size.z
 	var blocks: PackedByteArray = world.blocks
 	var clear := PackedByteArray()
@@ -63,75 +75,76 @@ func build() -> void:
 		floor[id] = 1 if Registry.solid[id] == 1 and Registry.opaque[id] == 1 else 0
 	var stand := PackedByteArray()
 	stand.resize(blocks.size())
-	var count: int = 0
-	for z in range(size.z):
-		for x in range(size.x):
-			var column: int = x + z * size.x
-			var top: int = mini(world.top_solid_y(x, z) + 1, size.y - 2)
-			for y in range(1, top + 1):
-				var index: int = column + y * stride_y
-				if clear[blocks[index]] == 1 and clear[blocks[index + stride_y]] == 1 and floor[blocks[index - stride_y]] == 1:
-					stand[index] = 1
-					count += 1
-	if count > astar.get_point_capacity():
-		astar.reserve_space(count)
-	# Standable indices in ascending order, found natively: the loops below
-	# visit only these instead of every cell of the world.
-	var points := PackedInt32Array()
-	var found: int = stand.find(1)
-	while found != -1:
-		points.append(found)
-		found = stand.find(1, found + 1)
+	var points: PackedInt32Array = _standing_places(blocks, clear, floor, stand, stride_y)
+	if points.size() > astar.get_point_capacity():
+		astar.reserve_space(points.size())
 	for index in points:
-		var cell: Vector3i = world.cell_of(index)
-		astar.add_point(index, Vector3(cell), _weight(cell))
+		var rest: int = index % stride_y
+		astar.add_point(index, Vector3(rest % stride_z, index / stride_y, rest / stride_z),
+			PATH_WEIGHT if blocks[index - stride_y] == _path_block else 1.0)
+	var last_x: int = size.x - 1
+	var last_z: int = size.z - 1
+	var last_y: int = size.y - 2
 	for index in points:
 		var y: int = index / stride_y
 		var rest: int = index - y * stride_y
-		var x: int = rest % size.x
-		var z: int = rest / size.x
+		var x: int = rest % stride_z
+		var z: int = rest / stride_z
+		var inner: bool = x > 0 and z > 0 and x < last_x and z < last_z
 		for direction in HORIZONTAL:
-			var nx: int = x + direction.x
-			var nz: int = z + direction.y
-			if nx < 0 or nz < 0 or nx >= size.x or nz >= size.z:
+			var dx: int = direction.x
+			var dz: int = direction.y * stride_z
+			if not inner and (x + dx < 0 or x + dx > last_x or z + direction.y < 0 or z + direction.y > last_z):
 				continue
-			var base: int = nx + nz * size.x
-			for dy in CLIMBS:
-				var ny: int = y + dy
-				if ny < 1 or ny >= size.y - 1:
+			# A column has at most one standing place within a step of this
+			# one, since each needs a floor under it and two clear cells.
+			var other: int = index + dx + dz
+			var top: int = index
+			if stand[other] == 0:
+				if y < last_y and stand[other + stride_y] == 1:
+					# Climbing needs headroom here, dropping needs it there.
+					if clear[blocks[index + 2 * stride_y]] == 0:
+						continue
+					other += stride_y
+					top += stride_y
+				elif y > 1 and stand[other - stride_y] == 1:
+					if clear[blocks[other + stride_y]] == 0:
+						continue
+					other -= stride_y
+				else:
 					continue
-				var other: int = base + ny * stride_y
-				if stand[other] == 0:
-					continue
-				if (dy != 0 or (direction.x != 0 and direction.y != 0)) and not _can_step_fast(x, y, z, nx, ny, nz, clear, blocks, size):
-					break
-				astar.connect_points(index, other, false)
-				break
+			# Diagonals need both sides open.
+			if dx != 0 and dz != 0 and (clear[blocks[top + dx]] == 0 or clear[blocks[top + dx + stride_y]] == 0 \
+					or clear[blocks[top + dz]] == 0 or clear[blocks[top + dz + stride_y]] == 0):
+				continue
+			astar.connect_points(index, other, false)
 
 
-## `_can_step` on raw coordinates and the build's passability table, with no
-## vector allocation or helper calls: the same rules, for the full build only.
-func _can_step_fast(fx: int, fy: int, fz: int, tx: int, ty: int, tz: int, clear: PackedByteArray, blocks: PackedByteArray, size: Vector3i) -> bool:
-	var stride_y: int = size.x * size.z
-	var top: int = maxi(fy, ty)
-	if ty > fy and not _clear_at(fx, fy + 2, fz, clear, blocks, size, stride_y):
-		return false
-	if ty < fy:
-		for y in range(ty, fy + 2):
-			if not _clear_at(tx, y, tz, clear, blocks, size, stride_y):
-				return false
-	if fx != tx and fz != tz:
-		if not _clear_at(tx, top, fz, clear, blocks, size, stride_y) or not _clear_at(tx, top + 1, fz, clear, blocks, size, stride_y):
-			return false
-		if not _clear_at(fx, top, tz, clear, blocks, size, stride_y) or not _clear_at(fx, top + 1, tz, clear, blocks, size, stride_y):
-			return false
-	return true
-
-
-func _clear_at(x: int, y: int, z: int, clear: PackedByteArray, blocks: PackedByteArray, size: Vector3i, stride_y: int) -> bool:
-	if x < 0 or y < 0 or z < 0 or x >= size.x or y >= size.y or z >= size.z:
-		return false
-	return clear[blocks[x + z * size.x + y * stride_y]] == 1
+## Every standable index in ascending order, marked in `stand` too. The grid
+## is read eight cells at a time: open sky and unbroken stone or earth, which
+## are most of a world, are passed over a word at a time.
+func _standing_places(blocks: PackedByteArray, clear: PackedByteArray, floor: PackedByteArray, stand: PackedByteArray, stride_y: int) -> PackedInt32Array:
+	var points := PackedInt32Array()
+	var end: int = blocks.size() - stride_y
+	if stride_y % 8 != 0:
+		for index in range(stride_y, end):
+			if clear[blocks[index]] == 1 and floor[blocks[index - stride_y]] == 1 and clear[blocks[index + stride_y]] == 1:
+				stand[index] = 1
+				points.append(index)
+		return points
+	var words: PackedInt64Array = blocks.to_int64_array()
+	var stone: int = Registry.id("stone") * 0x0101010101010101
+	var dirt: int = Registry.id("dirt") * 0x0101010101010101
+	var layer: int = stride_y / 8
+	for word in range(layer, end / 8):
+		var here: int = words[word]
+		if here == stone or here == dirt or words[word - layer] == 0:
+			continue
+		for index in range(word * 8, word * 8 + 8):
+			if clear[blocks[index]] == 1 and floor[blocks[index - stride_y]] == 1 and clear[blocks[index + stride_y]] == 1:
+				stand[index] = 1
+				points.append(index)
+	return points
 
 
 func _add_column(x: int, z: int, y_low: int, y_high: int) -> void:
@@ -154,6 +167,7 @@ func _weight(cell: Vector3i) -> float:
 func set_ground_weight(ground: Vector3i) -> void:
 	var id: int = world.index_of(ground + Vector3i.UP)
 	if world.in_bounds(ground + Vector3i.UP) and astar.has_point(id):
+		_touched = true
 		astar.set_point_weight_scale(id, _weight(ground + Vector3i.UP))
 
 
@@ -202,6 +216,7 @@ func update_cells(edits: Array) -> void:
 			relevant.append(cell)
 	if relevant.is_empty():
 		return
+	_touched = true
 	var columns: Dictionary = {}
 	for cell in relevant:
 		for dz in range(-1, 2):

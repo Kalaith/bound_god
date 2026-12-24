@@ -141,36 +141,52 @@ func _columns() -> void:
 	var ids: Dictionary = {}
 	for name in ["bedrock", "stone", "dirt", "grass", "sand", "gravel", "ore", "water"]:
 		ids[name] = _id(name)
+	var bedrock: int = ids.bedrock
+	var stone: int = ids.stone
+	var dirt: int = ids.dirt
+	var grass: int = ids.grass
+	var sand: int = ids.sand
+	var gravel: int = ids.gravel
+	var ore: int = ids.ore
+	var flood: int = ids.water
 	var stride_y: int = world.stride_y
+	# Written through a local: a property access per block would dominate.
+	var blocks: PackedByteArray = world.blocks
 	for z in range(size.z):
 		for x in range(size.x):
-			var top: int = _top(x, z)
-			var along: float = (x + z) * 0.5
-			var rocky: float = _rock_noise.get_noise_2d(x, z)
-			var surface: int = ids.grass
-			var under: int = ids.dirt
-			if top <= water:
-				surface = ids.sand
-				under = ids.sand
-			elif top >= 30:
-				surface = ids.stone
-				under = ids.stone
-			elif along > ridge_from + 8.0 and rocky > 0.35:
-				surface = ids.gravel if rocky < 0.5 else ids.stone
-				under = ids.stone
 			var index: int = x + z * size.x
-			world.blocks[index] = ids.bedrock
-			for y in range(1, top + 1):
-				var block: int = ids.stone
-				if y == top:
-					block = surface
-				elif y >= top - 3:
-					block = under
-				elif along > ridge_from + 6.0 and y >= top - 7 and _rock_noise.get_noise_3d(x * 2.0, y * 3.0, z * 2.0) > 0.55:
-					block = ids.ore
-				world.blocks[index + y * stride_y] = block
+			var top: int = heights[index]
+			var along: float = (x + z) * 0.5
+			var surface: int = grass
+			var under: int = dirt
+			if top <= water:
+				surface = sand
+				under = sand
+			elif top >= 30:
+				surface = stone
+				under = stone
+			elif along > ridge_from + 8.0:
+				var rocky: float = _rock_noise.get_noise_2d(x, z)
+				if rocky > 0.35:
+					surface = gravel if rocky < 0.5 else stone
+					under = stone
+			var veined: bool = along > ridge_from + 6.0
+			blocks[index] = bedrock
+			var at: int = index + stride_y
+			for y in range(1, top - 3):
+				if veined and y >= top - 7 and _rock_noise.get_noise_3d(x * 2.0, y * 3.0, z * 2.0) > 0.55:
+					blocks[at] = ore
+				else:
+					blocks[at] = stone
+				at += stride_y
+			for y in range(maxi(top - 3, 1), top):
+				blocks[at] = under
+				at += stride_y
+			blocks[at] = surface
 			for y in range(top + 1, water + 1):
-				world.blocks[index + y * stride_y] = ids.water
+				at += stride_y
+				blocks[at] = flood
+	world.blocks = blocks
 
 
 func _sacred_tree() -> void:
