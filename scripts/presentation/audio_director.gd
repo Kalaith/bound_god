@@ -1,14 +1,10 @@
 extends Node
-## Sound for the valley, synthesised at start (the project ships no audio):
+## Sound for the valley, from recipes rendered by tools/bake_audio.gd:
 ## a soft wind that changes with the hour, a thud for a placed block, a
 ## crunch for a broken one, a chime where a miracle happens and a quiet bell
 ## for each prayer heard. It listens to the simulation and never changes it.
-const Synth = preload("res://addons/hatchery/audio/synth.gd")
 const VoicePool = preload("res://addons/hatchery/audio/voice_pool.gd")
-## Peak levels the sounds were mixed at, as fractions of full scale.
-const TONE_PEAK: float = 26000.0 / 32767.0
-const WIND_PEAK: float = 12000.0 / 32767.0
-const RAIN_PEAK: float = 9000.0 / 32767.0
+const SOUNDS: String = "res://assets/audio/"
 
 var sim: RefCounted
 var _place: AudioStreamWAV
@@ -37,19 +33,19 @@ var listener := Vector3.ZERO
 
 func _ready() -> void:
 	_rng.seed = 7
-	_place = _tone([[140.0, 0.6], [70.0, 0.4]], 0.09, 0.35, 30.0)
-	_break = _tone([[90.0, 0.3]], 0.12, 0.7, 40.0)
-	_chime = _tone([[880.0, 0.5], [1320.0, 0.3], [1760.0, 0.2]], 1.4, 0.0, 2.5)
-	_bell = _tone([[660.0, 0.6], [990.0, 0.25]], 0.9, 0.0, 4.0)
-	_thunder = _tone([[45.0, 0.5], [70.0, 0.3]], 2.6, 0.75, 1.6)
-	_bronze = _tone([[330.0, 0.5], [512.0, 0.3], [790.0, 0.2]], 2.4, 0.0, 1.3)
-	_drums = _tone([[60.0, 0.8]], 0.4, 0.25, 9.0)
-	_rain.stream = Synth.hiss_loop(_rng, 4.0, RAIN_PEAK)
+	_place = load(SOUNDS + "place.res")
+	_break = load(SOUNDS + "break.res")
+	_chime = load(SOUNDS + "chime.res")
+	_bell = load(SOUNDS + "bell.res")
+	_thunder = load(SOUNDS + "thunder.res")
+	_bronze = load(SOUNDS + "bronze.res")
+	_drums = load(SOUNDS + "drums.res")
+	_rain.stream = load(SOUNDS + "rain.res")
 	_rain.bus = &"Effects"
 	_rain.volume_db = -60.0
 	add_child(_rain)
 	_rain.play()
-	_wind.stream = Synth.wind_loop(_rng, 4.0, 0.02, WIND_PEAK)
+	_wind.stream = load(SOUNDS + "wind.res")
 	_wind.bus = &"Music"
 	_wind.volume_db = -18.0
 	add_child(_wind)
@@ -59,11 +55,6 @@ func _ready() -> void:
 	add_child(_effects)
 	if sim != null:
 		_commands_seen = sim.command_log.size()
-
-
-## Partials [[frequency, weight]], with a share of noise, decaying `decay`.
-func _tone(partials: Array, seconds: float, noise: float, decay: float) -> AudioStreamWAV:
-	return Synth.tone(_rng, partials, seconds, noise, decay, TONE_PEAK)
 
 
 func _caption(key: String) -> void:
