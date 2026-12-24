@@ -12,11 +12,11 @@ uniform sampler2D screen_texture : hint_screen_texture, filter_nearest;
 uniform vec3 ink : source_color = vec3(0.24, 0.2, 0.17);
 uniform vec3 paper_shadow : source_color = vec3(0.93, 0.9, 0.84);
 uniform float silhouette = 0.85;
-uniform float crease = 0.4;
-uniform float edge_threshold = 0.09;
-uniform float fold_threshold = 0.035;
-uniform float grain = 0.07;
-uniform float vignette = 0.16;
+uniform float crease = 0.25;
+uniform float edge_threshold = 0.12;
+uniform float fold_threshold = 0.065;
+uniform float grain = 0.02;
+uniform float vignette = 0.05;
 // Cheaper look for weak GPUs: one-pixel outlines only and a single grain layer.
 uniform bool cheap = false;
 
@@ -66,7 +66,7 @@ void fragment() {
 		blotch = value_noise(uv * vec2(5.0, 3.0));
 	}
 	shade *= 1.0 - (fibre - 0.5) * 2.0 * grain;
-	shade *= mix(vec3(1.0), paper_shadow, blotch * 0.5);
+	shade *= mix(vec3(1.0), paper_shadow, blotch * 0.12);
 	float rim = smoothstep(0.55, 1.05, length((uv - 0.5) * vec2(1.25, 1.0)) * 1.3);
 	shade *= mix(vec3(1.0), paper_shadow * 0.92, rim * vignette / 0.16);
 	COLOR = vec4(shade, 1.0);

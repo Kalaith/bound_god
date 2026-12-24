@@ -5,14 +5,19 @@ extends Node3D
 ## The sun follows the calendar hour; graphics toggles (glow, shadows)
 ## come from the settings store.
 
-const DAY_TOP := Color("aebfc5")
+const DAY_TOP := Color("86abbd")
 const DAY_HORIZON := Color("ebe2cc")
 const NIGHT_TOP := Color("161b28")
 const NIGHT_HORIZON := Color("343947")
 const DUSK := Color("e2ae86")
-const DAY_MIST := Color("e2d9c4")
+const DAY_MIST := Color("b9c8c8")
 const NIGHT_MIST := Color("2c3240")
 const SUN := Color("fbeedb")
+## Sun and sky together stay under full brightness on pale blocks, so grass
+## keeps its green and stone its grain in full sun.
+const SUN_ENERGY: float = 0.52
+const DAY_AMBIENT: float = 0.33
+const MIST_DENSITY: float = 0.0018
 const INK_PAPER = preload("res://assets/shaders/ink_paper.gdshader")
 const Quality = preload("res://scripts/presentation/quality.gd")
 
@@ -56,7 +61,7 @@ func _ready() -> void:
 	environment.fog_enabled = true
 	environment.fog_light_color = DAY_MIST
 	environment.fog_light_energy = 1.0
-	environment.fog_density = 0.0028
+	environment.fog_density = MIST_DENSITY
 	environment.fog_aerial_perspective = 0.15
 	environment.fog_sky_affect = 0.35
 	environment.fog_height = 11.0
@@ -65,12 +70,12 @@ func _ready() -> void:
 	environment.volumetric_fog_density = 0.04
 	environment.volumetric_fog_albedo = Color("d8d2c4")
 	environment.adjustment_enabled = true
-	environment.adjustment_saturation = 0.9
+	environment.adjustment_saturation = 1.05
 	environment.adjustment_contrast = 1.08
-	environment.adjustment_brightness = 1.02
+	environment.adjustment_brightness = 1.0
 	world_environment.environment = environment
 	add_child(world_environment)
-	sun.light_energy = 1.1
+	sun.light_energy = SUN_ENERGY
 	sun.light_color = SUN
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.85
@@ -132,7 +137,7 @@ func set_hour(hour: float) -> void:
 	var daylight: float = clampf(elevation * 1.6, 0.0, 1.0)
 	var night: bool = hour < 5.5 or hour > 20.5
 	sun.rotation = Vector3(-deg_to_rad(8.0 + elevation * 58.0), deg_to_rad(-60.0 + day_t * 140.0), 0.0)
-	sun.light_energy = 1.1 * daylight
+	sun.light_energy = SUN_ENERGY * daylight
 	sun.visible = daylight > 0.01
 	var dusk: float = 1.0 - absf(elevation * 2.0 - 0.6)
 	sun.light_color = SUN.lerp(Color("f4b98a"), clampf(dusk * 0.6, 0.0, 0.7) if elevation < 0.45 else 0.0)
@@ -144,7 +149,7 @@ func set_hour(hour: float) -> void:
 	sky_material.sky_horizon_color = NIGHT_HORIZON.lerp(DAY_HORIZON, t).lerp(DUSK, glow)
 	sky_material.ground_horizon_color = sky_material.sky_horizon_color
 	sky_material.ground_bottom_color = sky_material.sky_horizon_color.darkened(0.15)
-	environment.ambient_light_energy = lerpf(0.3, 0.5, t)
+	environment.ambient_light_energy = lerpf(0.3, DAY_AMBIENT, t)
 	environment.fog_light_color = NIGHT_MIST.lerp(DAY_MIST, t).lerp(DUSK, glow * 0.6)
 	_apply_weather(t)
 
@@ -152,7 +157,7 @@ func set_hour(hour: float) -> void:
 ## Cloud mutes the sun and greys the sky toward the mist; a flash lights all.
 func _apply_weather(daylight: float) -> void:
 	if _dim <= 0.0 and _flash <= 0.0:
-		environment.fog_density = 0.0028
+		environment.fog_density = MIST_DENSITY
 		return
 	# Storm cloud is heavier and darker than a rain sky.
 	var grey := Color("9ea3a6").darkened(maxf(_dim - 0.6, 0.0) * 1.1).lerp(Color("3b4048"), 1.0 - daylight)
@@ -162,6 +167,6 @@ func _apply_weather(daylight: float) -> void:
 	sky_material.sky_horizon_color = sky_material.sky_horizon_color.lerp(grey.lightened(0.15), _dim * 0.7)
 	sky_material.ground_horizon_color = sky_material.sky_horizon_color
 	environment.fog_light_color = environment.fog_light_color.lerp(grey, _dim * 0.6)
-	environment.fog_density = 0.0028 * (1.0 + 2.5 * _dim)
+	environment.fog_density = MIST_DENSITY * (1.0 + 2.5 * _dim)
 	environment.ambient_light_energy += _flash * 1.2
 	sky_material.sky_top_color = sky_material.sky_top_color.lerp(Color("e8eef5"), _flash * 0.8)
